@@ -1,0 +1,36 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:context="com.mmcentar.plavicelik.MainActivity">
+    <item
+        android:id="@+id/action_show_technical"
+        android:orderInCategory="100"
+        android:title="@string/action_show_technical"
+        android:checkable="true"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_language"
+        android:orderInCategory="150"
+        android:title="@string/action_language"
+        app:showAsAction="never">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item
+                    android:id="@+id/language_system"
+                    android:title="@string/language_system"
+                    android:checked="true" />
+                <item
+                    android:id="@+id/language_english"
+                    android:title="@string/language_english" />
+                <item
+                    android:id="@+id/language_serbian"
+                    android:title="@string/language_serbian" />
+            </group>
+        </menu>
+    </item>
+    <item
+        android:id="@+id/action_about"
+        android:orderInCategory="200"
+        android:title="@string/action_about"
+        app:showAsAction="never" />
+</menu>

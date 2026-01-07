@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Alcor Micro Corp. readers -->
+    <usb-device vendor-id="1423" product-id="38176" /> <!-- 0x058f, 0x9520 -->
+    <usb-device vendor-id="1423" product-id="38178" /> <!-- 0x058f, 0x9522 -->
+    <usb-device vendor-id="1423" product-id="38208" /> <!-- 0x058f, 0x9540 -->
+    <usb-device vendor-id="1423" product-id="38181" /> <!-- 0x058f, 0x9525 -->
+    <usb-device vendor-id="1423" product-id="38182" /> <!-- 0x058f, 0x9526 -->
+
+    <!-- HID Global readers -->
+    <usb-device vendor-id="11491" product-id="38243" /> <!-- 0x2CE3, 0x9563 -->
+    <usb-device vendor-id="11491" product-id="38257" /> <!-- 0x2CE3, 0x9571 -->
+    <usb-device vendor-id="11491" product-id="38258" /> <!-- 0x2CE3, 0x9572 -->
+    <usb-device vendor-id="11491" product-id="38259" /> <!-- 0x2CE3, 0x9573 -->
+</resources>
+

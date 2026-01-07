@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navy Blue Primary Colors -->
+    <color name="navy_200">#FF5C7CFA</color>      <!-- Lighter navy for dark mode -->
+    <color name="navy_500">#FF001F54</color>      <!-- Standard navy blue -->
+    <color name="navy_700">#FF001339</color>      <!-- Darker navy -->
+
+    <!-- Burgundy Secondary Colors -->
+    <color name="burgundy_200">#FFD76B6B</color>  <!-- Lighter burgundy for dark mode -->
+    <color name="burgundy_500">#FF800020</color>  <!-- Standard burgundy -->
+    <color name="burgundy_700">#FF5C0017</color>  <!-- Darker burgundy -->
+
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

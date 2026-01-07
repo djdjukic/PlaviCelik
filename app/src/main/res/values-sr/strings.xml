@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Plavi Čelik</string>
+    <string name="action_about">O aplikaciji</string>
+    <string name="action_show_technical">Prikaži tehničke detalje</string>
+    <string name="action_language">Jezik</string>
+
+    <!-- About dialog -->
+    <string name="about_title">O aplikaciji Plavi Čelik</string>
+    <string name="about_version">Verzija %1$s</string>
+    <string name="about_description">Plavi Čelik je Android aplikacija za čitanje elektronskih ličnih karti koje izdaje MUP RS.</string>
+    <string name="about_developer">Glavni developer: Đorđe Đukić, MM Centar d.o.o, Beograd</string>
+    <string name="about_website">Veb sajt</string>
+    <string name="about_close">Zatvori</string>
+
+    <!-- Card Reader Status Messages -->
+    <string name="status_waiting_reader">Čeka se čitač kartica…</string>
+    <string name="status_reader_connected">Čitač kartica povezan</string>
+    <string name="status_insert_card">Ubacite karticu</string>
+    <string name="status_card_inserted">Kartica ubačena</string>
+    <string name="status_card_removed">Kartica uklonjena</string>
+    <string name="status_reading_atr">Čitanje ATR-a…</string>
+    <string name="status_atr_success">ATR uspešno pročitan</string>
+    <string name="status_reader_disconnected">Čitač kartica isključen</string>
+    <string name="status_reading_eid">Čitanje podataka sa lične karte…</string>
+    <string name="status_not_serbian_eid">Kartica uspešno pročitana (nije srpska lična karta)</string>
+
+    <!-- Card Reader Info -->
+    <string name="reader_info_title">Potreban čitač pametnih kartica</string>
+    <string name="reader_info_message">Ova aplikacija čita elektronske lične karte izdate u Republici Srbiji.\n\nZa korišćenje aplikacije neophodan je USB čitač pametnih (smart) kartica.\n\nPodržani su čitači sa čipom marke Alcor Micro.</string>
+    <string name="reader_info_link">Nabavite kompatibilan čitač kartica</string>
+    <string name="reader_info_url">https://mmcentar.com</string>
+
+    <!-- ATR Display -->
+    <string name="atr_label">ATR:</string>
+    <string name="atr_none">Nema ATR podataka</string>
+    <string name="aid_label">AID:</string>
+    <string name="aid_none">Nema AID podataka</string>
+    <string name="photo_description">Fotografija sa lične karte</string>
+
+    <!-- Errors -->
+    <string name="error_reader_init">Neuspelo pokretanje čitača</string>
+    <string name="error_no_card">Nema kartice</string>
+    <string name="error_card_inactive">Kartica neaktivna</string>
+    <string name="error_power_on">Neuspelo uključivanje kartice</string>
+    <string name="error_atr_read">Neuspelo čitanje ATR-a</string>
+
+    <!-- Button -->
+    <string name="button_save_pdf">Sačuvaj PDF</string>
+    <string name="save_pdf">Sačuvaj PDF</string>
+
+    <!-- Fragment labels -->
+    <string name="first_fragment_label">Plavi Čelik - Čitač lične karte</string>
+
+    <!-- Card sections -->
+    <string name="section_personal">LIČNI PODACI</string>
+    <string name="section_document">PODACI O DOKUMENTU</string>
+    <string name="section_residence">PREBIVALIŠTE</string>
+    <string name="section_technical">TEHNIČKE INFORMACIJE</string>
+
+    <!-- Field labels -->
+    <string name="field_document_no">Broj dokumenta:</string>
+    <string name="field_issued">Datum izdavanja:</string>
+    <string name="field_expires">Važi do:</string>
+    <string name="field_issuing_authority">Dokument izdaje:</string>
+    <string name="field_surname">Prezime:</string>
+    <string name="field_given_name">Ime:</string>
+    <string name="field_parent_name">Ime jednog roditelja:</string>
+    <string name="field_personal_number">JMBG:</string>
+    <string name="field_sex">Pol:</string>
+    <string name="field_date_of_birth">Datum rođenja:</string>
+    <string name="field_place_of_birth">Mesto rođenja:</string>
+    <string name="field_address_date">Datum promene adrese:</string>
+    <string name="field_entrance">Ulaz:</string>
+    <string name="field_floor">Sprat:</string>
+    <string name="field_apartment">Stan:</string>
+    <string name="address_date_unavailable">Nije dostupan</string>
+
+    <!-- Success messages -->
+    <string name="success_eid_read">✅ Lična karta uspešno očitana</string>
+    <string name="success_pdf_saved">PDF sačuvan</string>
+
+    <!-- Error messages -->
+    <string name="error_no_eid_data">Nema podataka za eksport</string>
+    <string name="error_pdf_export">Greška pri čuvanju PDF-a</string>
+    <string name="error_storage_permission">Potrebna je dozvola za skladištenje</string>
+
+    <!-- Language options -->
+    <string name="language_system">Sistemski (jezik telefona)</string>
+    <string name="language_english">English</string>
+    <string name="language_serbian">Srpski</string>
+</resources>
+

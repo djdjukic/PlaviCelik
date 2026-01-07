@@ -1,0 +1,5 @@
+<resources>
+    <dimen name="fab_margin">16dp</dimen>
+    <!-- FAB height (56dp) + bottom margin (16dp) + extra padding (16dp) = 88dp -->
+    <dimen name="scroll_bottom_padding">88dp</dimen>
+</resources>

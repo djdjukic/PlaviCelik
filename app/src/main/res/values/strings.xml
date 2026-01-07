@@ -1,0 +1,92 @@
+<resources>
+    <string name="app_name">Plavi Čelik</string>
+    <string name="action_about">About</string>
+    <string name="action_show_technical">Show technical details</string>
+    <string name="action_language">Language</string>
+
+    <!-- About dialog -->
+    <string name="about_title">About Plavi Čelik</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_description">Plavi Čelik is an Android app for reading electronic ID cards issued by the Serbian Ministry of Interior.</string>
+    <string name="about_developer">Lead developer: Đorđe Đukić, MM Centar d.o.o, Belgrade</string>
+    <string name="about_website">Website</string>
+    <string name="about_close">Close</string>
+
+    <!-- Card Reader Status Messages -->
+    <string name="status_waiting_reader">Waiting for card reader…</string>
+    <string name="status_reader_connected">Card reader connected</string>
+    <string name="status_insert_card">Insert card</string>
+    <string name="status_card_inserted">Card inserted</string>
+    <string name="status_card_removed">Card removed</string>
+    <string name="status_reading_atr">Reading ATR…</string>
+    <string name="status_atr_success">ATR successfully read</string>
+    <string name="status_reader_disconnected">Card reader disconnected</string>
+    <string name="status_reading_eid">Reading eID data…</string>
+    <string name="status_not_serbian_eid">Card read successfully (not a Serbian eID)</string>
+
+    <!-- Card Reader Info -->
+    <string name="reader_info_title">Card Reader Required</string>
+    <string name="reader_info_message">Plavi Čelik reads electronic ID cards issued by the Serbian Ministry of Interior.\n\nTo use this app, you need a USB smart card reader.\n\nSupported: Alcor Micro card readers</string>
+    <string name="reader_info_link">Get a compatible card reader</string>
+    <string name="reader_info_url">https://mmcentar.com</string>
+
+    <!-- ATR Display -->
+    <string name="atr_label">ATR:</string>
+    <string name="atr_none">No ATR data</string>
+    <string name="aid_label">AID:</string>
+    <string name="aid_none">No AID data</string>
+    <string name="photo_description">ID card photo</string>
+
+    <!-- Errors -->
+    <string name="error_reader_init">Failed to initialize reader</string>
+    <string name="error_no_card">No card present</string>
+    <string name="error_card_inactive">Card inactive</string>
+    <string name="error_power_on">Failed to power on card</string>
+    <string name="error_atr_read">Failed to read ATR</string>
+
+    <!-- Button -->
+    <string name="button_save_pdf">Save PDF</string>
+    <string name="save_pdf">Save PDF</string>
+
+    <!-- Fragment labels -->
+    <string name="first_fragment_label">Plavi Čelik - Serbian ID card reader</string>
+
+    <!-- Card sections -->
+    <string name="section_personal">PERSONAL</string>
+    <string name="section_document">DOCUMENT</string>
+    <string name="section_residence">RESIDENCE</string>
+    <string name="section_technical">TECHNICAL DETAILS</string>
+
+    <!-- Field labels -->
+    <string name="field_document_no">Document No:</string>
+    <string name="field_issued">Issued:</string>
+    <string name="field_expires">Expires:</string>
+    <string name="field_issuing_authority">Issuing Authority:</string>
+    <string name="field_surname">Surname:</string>
+    <string name="field_given_name">Given Name:</string>
+    <string name="field_parent_name">Parent\'s Name:</string>
+    <string name="field_personal_number">Personal Number:</string>
+    <string name="field_sex">Sex:</string>
+    <string name="field_date_of_birth">Date of Birth:</string>
+    <string name="field_place_of_birth">Place of Birth:</string>
+    <string name="field_address_date">Address Date:</string>
+    <string name="field_entrance">Entrance:</string>
+    <string name="field_floor">Floor:</string>
+    <string name="field_apartment">Apartment:</string>
+    <string name="address_date_unavailable">Unavailable</string>
+
+    <!-- Success messages -->
+    <string name="success_eid_read">✅ ID card read successfully</string>
+    <string name="success_pdf_saved">PDF saved</string>
+
+    <!-- Error messages -->
+    <string name="error_no_eid_data">No eID data to export</string>
+    <string name="error_pdf_export">Failed to export PDF</string>
+    <string name="error_storage_permission">Storage permission required</string>
+
+    <!-- Language options -->
+    <string name="language_system">System default</string>
+    <string name="language_english">English</string>
+    <string name="language_serbian">Српски</string>
+</resources>
+
