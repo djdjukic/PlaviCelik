@@ -14,3 +14,10 @@
 .cxx
 local.properties
 /examples
+
+# Keystore credentials - DO NOT COMMIT
+keystore.properties
+*.jks
+*.keystore
+
+/app/release/

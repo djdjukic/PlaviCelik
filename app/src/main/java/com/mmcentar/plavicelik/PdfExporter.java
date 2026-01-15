@@ -20,6 +20,10 @@ import java.util.Locale;
 
 /**
  * Exports Serbian eID data to PDF format matching the official government reader application
+ *
+ * This class uses the Arimo font, which is licensed under the Apache License 2.0.
+ * Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/Arimo)
+ * See res/raw/arimo_license.txt for the full license text.
  */
 public class PdfExporter {
     private static final String TAG = "PdfExporter";
@@ -67,9 +71,6 @@ public class PdfExporter {
         // Load Arial (or a font that's metric-compatible) from resources
         Typeface arialTypeface;
         try {
-            arialTypeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.freesans);
-            Log.d(TAG, "Loaded FreeSans font successfully");
-        } catch (Resources.NotFoundException e) {
             arialTypeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.arimo);
             Log.d(TAG, "Loaded Arimo font successfully");
         } catch (Exception e) {

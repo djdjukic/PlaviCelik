@@ -16,14 +16,48 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    buildTypes {
+    signingConfigs {
         release {
+            // Load keystore properties from file
+            def keystorePropertiesFile = rootProject.file("keystore.properties")
+            def keystoreProperties = new Properties()
+
+            if (keystorePropertiesFile.exists()) {
+                keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            } else {
+                // Fallback: You can configure signing manually here
+                // Or the build will fail if keystore.properties doesn't exist
+                logger.warn("keystore.properties not found. Release builds will not be signed.")
+                logger.warn("Create keystore.properties from keystore.properties.template")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Enable IAP test mode for debug builds
+            buildConfigField "boolean", "USE_IAP_TEST_MODE", "true"
+            // Bypass IAP entirely in debug builds for easier testing
+            buildConfigField "boolean", "BYPASS_IAP_FOR_DEBUG", "true"
+            signingConfig signingConfigs.debug
+        }
+        release {
+            // Use real IAP for release builds
+            buildConfigField "boolean", "USE_IAP_TEST_MODE", "false"
+            buildConfigField "boolean", "BYPASS_IAP_FOR_DEBUG", "false"
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
         }
     }
     buildFeatures {
         viewBinding true
+        buildConfig true
     }
     packagingOptions {
         resources {
@@ -48,6 +82,9 @@ dependencies {
     implementation 'androidx.navigation:navigation-fragment:2.8.5'
     implementation 'androidx.navigation:navigation-ui:2.8.5'
     implementation files('libs/SmartCardLib.jar')
+
+    // Google Play Billing Library
+    implementation 'com.android.billingclient:billing:7.1.1'
 
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'

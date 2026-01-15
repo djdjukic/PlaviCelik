@@ -79,6 +79,7 @@ public class MainActivity extends AppCompatActivity {
     private volatile int lastCardStatus = SCError.READER_NO_CARD;
     private boolean showTechnicalDetails = false; // Track menu checkbox state
     private SerbianEidCard.EidInfo currentEidInfo = null; // Store current eID data for PDF export
+    private BillingManager billingManager; // In-app purchase manager
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -110,6 +111,9 @@ public class MainActivity extends AppCompatActivity {
         executorService = Executors.newSingleThreadExecutor();
         cardPollingExecutor = Executors.newSingleThreadScheduledExecutor();
         mainHandler = new Handler(Looper.getMainLooper());
+
+        // Initialize billing
+        initializeBilling();
 
         // Initialize USB
         mMyDev = new HardwareInterface(HWType.eUSB, this.getApplicationContext());
@@ -610,11 +614,70 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void initializeBilling() {
+        billingManager = new BillingManager(this);
+        billingManager.setBillingListener(new BillingManager.BillingListener() {
+            @Override
+            public void onBillingReady() {
+                Log.d(TAG, "Billing is ready");
+            }
+
+            @Override
+            public void onPurchaseStatusChanged(boolean isPurchased) {
+                Log.d(TAG, "Purchase status changed: " + isPurchased);
+            }
+
+            @Override
+            public void onPurchaseSuccess() {
+                Snackbar.make(binding.getRoot(), R.string.iap_purchase_success, Snackbar.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onPurchaseFailed(String message) {
+                Snackbar.make(binding.getRoot(), R.string.iap_purchase_failed, Snackbar.LENGTH_LONG).show();
+                Log.e(TAG, "Purchase failed: " + message);
+            }
+
+            @Override
+            public void onPurchaseCancelled() {
+                Snackbar.make(binding.getRoot(), R.string.iap_purchase_cancelled, Snackbar.LENGTH_SHORT).show();
+            }
+        });
+        billingManager.startConnection();
+    }
+
     private void exportPdf() {
         if (currentEidInfo == null) {
             Snackbar.make(binding.getRoot(), R.string.error_no_eid_data, Snackbar.LENGTH_SHORT).show();
             return;
         }
+
+        // Check if PDF export is purchased
+        if (!billingManager.isPdfExportPurchased()) {
+            showPurchaseDialog();
+            return;
+        }
+
+        // Proceed with PDF export
+        startPdfExport();
+    }
+
+    private void showPurchaseDialog() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.iap_pdf_export_title)
+            .setMessage(R.string.iap_pdf_export_description)
+            .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                if (billingManager.isBillingReady()) {
+                    billingManager.launchPurchaseFlow();
+                } else {
+                    Snackbar.make(binding.getRoot(), R.string.iap_not_available, Snackbar.LENGTH_LONG).show();
+                }
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private void startPdfExport() {
 
         // Generate suggested filename
         String suggestedFileName = PdfExporter.generateFileName(currentEidInfo);
@@ -707,6 +770,11 @@ public class MainActivity extends AppCompatActivity {
         if (executorService != null) {
             executorService.shutdownNow();
         }
+
+        // End billing connection
+        if (billingManager != null) {
+            billingManager.endConnection();
+        }
     }
 
     @Override
@@ -772,6 +840,9 @@ public class MainActivity extends AppCompatActivity {
             // Recreate activity to apply new language
             recreate();
             return true;
+        } else if (id == R.id.action_licenses) {
+            showLicensesDialog();
+            return true;
         } else if (id == R.id.action_about) {
             showAboutDialog();
             return true;
@@ -806,6 +877,55 @@ public class MainActivity extends AppCompatActivity {
             })
             .setNegativeButton(R.string.about_close, null)
             .show();
+    }
+
+    private void showLicensesDialog() {
+        // Build dialog message with license info
+        String message = getString(R.string.licenses_arimo_title) + "\n" +
+                        getString(R.string.licenses_arimo_info);
+
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.licenses_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.licenses_view_full, (dialog, which) -> {
+                // Open the full license text
+                showFullLicenseDialog();
+            })
+            .setNegativeButton(R.string.licenses_close, null)
+            .show();
+    }
+
+    private void showFullLicenseDialog() {
+        // Read the full license from raw resources
+        try {
+            java.io.InputStream inputStream = getResources().openRawResource(R.raw.arimo_license);
+            java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(inputStream));
+            StringBuilder fullLicense = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                fullLicense.append(line).append("\n");
+            }
+            reader.close();
+
+            // Create a scrollable dialog with the full license text
+            android.widget.ScrollView scrollView = new android.widget.ScrollView(this);
+            android.widget.TextView textView = new android.widget.TextView(this);
+            textView.setText(fullLicense.toString());
+            textView.setTextSize(12);
+            textView.setTypeface(android.graphics.Typeface.MONOSPACE);
+            int padding = (int) (16 * getResources().getDisplayMetrics().density);
+            textView.setPadding(padding, padding, padding, padding);
+            scrollView.addView(textView);
+
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.licenses_arimo_title)
+                .setView(scrollView)
+                .setPositiveButton(R.string.licenses_close, null)
+                .show();
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to read license file", e);
+            android.widget.Toast.makeText(this, "Failed to load license", android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override

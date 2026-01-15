@@ -11,6 +11,14 @@
     <string name="about_developer">Lead developer: Đorđe Đukić, MM Centar d.o.o, Belgrade</string>
     <string name="about_website">Website</string>
     <string name="about_close">Close</string>
+    <string name="action_licenses">Open Source Licenses</string>
+
+    <!-- Licenses dialog -->
+    <string name="licenses_title">Open Source Licenses</string>
+    <string name="licenses_arimo_title">Arimo Font</string>
+    <string name="licenses_arimo_info">This application uses the Arimo font for PDF generation.\n\nCopyright 2020 The Arimo Project Authors\nhttps://github.com/googlefonts/Arimo\n\nLicensed under the Apache License 2.0</string>
+    <string name="licenses_view_full">View Full License</string>
+    <string name="licenses_close">Close</string>
 
     <!-- Card Reader Status Messages -->
     <string name="status_waiting_reader">Waiting for card reader…</string>
@@ -27,8 +35,8 @@
     <!-- Card Reader Info -->
     <string name="reader_info_title">Card Reader Required</string>
     <string name="reader_info_message">Plavi Čelik reads electronic ID cards issued by the Serbian Ministry of Interior.\n\nTo use this app, you need a USB smart card reader.\n\nSupported: Alcor Micro card readers</string>
-    <string name="reader_info_link">Get a compatible card reader</string>
-    <string name="reader_info_url">https://mmcentar.com</string>
+    <string name="reader_info_link">See more info on our website</string>
+    <string name="reader_info_url">https://mmcentar.com/plavi-celik</string>
 
     <!-- ATR Display -->
     <string name="atr_label">ATR:</string>
@@ -83,6 +91,16 @@
     <string name="error_no_eid_data">No eID data to export</string>
     <string name="error_pdf_export">Failed to export PDF</string>
     <string name="error_storage_permission">Storage permission required</string>
+
+    <!-- In-App Purchase -->
+    <string name="iap_pdf_export_title">Unlock PDF Export</string>
+    <string name="iap_pdf_export_description">Purchase once to unlock unlimited PDF exports</string>
+    <string name="iap_purchase_success">Purchase successful! PDF export is now available.</string>
+    <string name="iap_purchase_failed">Purchase failed. Please try again.</string>
+    <string name="iap_purchase_cancelled">Purchase cancelled.</string>
+    <string name="iap_checking">Checking purchase status…</string>
+    <string name="iap_not_available">In-app purchases not available</string>
+    <string name="iap_purchase_pending">Purchase pending. Please complete the payment.</string>
 
     <!-- Language options -->
     <string name="language_system">System default</string>

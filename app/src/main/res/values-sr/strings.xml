@@ -12,6 +12,14 @@
     <string name="about_developer">Glavni developer: Đorđe Đukić, MM Centar d.o.o, Beograd</string>
     <string name="about_website">Veb sajt</string>
     <string name="about_close">Zatvori</string>
+    <string name="action_licenses">Licence otvorenog koda</string>
+
+    <!-- Licenses dialog -->
+    <string name="licenses_title">Licence otvorenog koda</string>
+    <string name="licenses_arimo_title">Arimo Font</string>
+    <string name="licenses_arimo_info">Ova aplikacija koristi Arimo font za generisanje PDF dokumenata.\n\nCopyright 2020 The Arimo Project Authors\nhttps://github.com/googlefonts/Arimo\n\nLicencirano pod Apache License 2.0</string>
+    <string name="licenses_view_full">Prikaži punu licencu</string>
+    <string name="licenses_close">Zatvori</string>
 
     <!-- Card Reader Status Messages -->
     <string name="status_waiting_reader">Čeka se čitač kartica…</string>
@@ -28,8 +36,8 @@
     <!-- Card Reader Info -->
     <string name="reader_info_title">Potreban čitač pametnih kartica</string>
     <string name="reader_info_message">Ova aplikacija čita elektronske lične karte izdate u Republici Srbiji.\n\nZa korišćenje aplikacije neophodan je USB čitač pametnih (smart) kartica.\n\nPodržani su čitači sa čipom marke Alcor Micro.</string>
-    <string name="reader_info_link">Nabavite kompatibilan čitač kartica</string>
-    <string name="reader_info_url">https://mmcentar.com</string>
+    <string name="reader_info_link">Više informacija na našem sajtu</string>
+    <string name="reader_info_url">https://mmcentar.com/plavi-celik</string>
 
     <!-- ATR Display -->
     <string name="atr_label">ATR:</string>
@@ -84,6 +92,16 @@
     <string name="error_no_eid_data">Nema podataka za eksport</string>
     <string name="error_pdf_export">Greška pri čuvanju PDF-a</string>
     <string name="error_storage_permission">Potrebna je dozvola za skladištenje</string>
+
+    <!-- In-App Purchase -->
+    <string name="iap_pdf_export_title">Otključaj izvoz u PDF</string>
+    <string name="iap_pdf_export_description">Kupite jednom za neograničen broj PDF izvoza</string>
+    <string name="iap_purchase_success">Kupovina uspešna! Izvoz u PDF je sada dostupan.</string>
+    <string name="iap_purchase_failed">Kupovina neuspešna. Pokušajte ponovo.</string>
+    <string name="iap_purchase_cancelled">Kupovina otkazana.</string>
+    <string name="iap_checking">Proveravanje statusa kupovine…</string>
+    <string name="iap_not_available">Kupovina u aplikaciji nije dostupna</string>
+    <string name="iap_purchase_pending">Kupovina u toku. Molimo završite plaćanje.</string>
 
     <!-- Language options -->
     <string name="language_system">Sistemski (jezik telefona)</string>
