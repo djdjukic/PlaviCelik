@@ -27,12 +27,12 @@ public class ApolloEidCard extends SerbianEidCard {
     private static final int TAG_SEX = 205;
 
     private static final int TAG_PLACE_OF_BIRTH = 301;
-    private static final int TAG_COMMUNITY_OF_BIRTH = 302;
+    private static final int TAG_MUNICIPALITY_OF_BIRTH = 302;
     private static final int TAG_STATE_OF_BIRTH = 303;
     private static final int TAG_DATE_OF_BIRTH = 305;
 
     private static final int TAG_STATE = 401;
-    private static final int TAG_COMMUNITY = 402;
+    private static final int TAG_MUNICIPALITY = 402;
     private static final int TAG_PLACE = 403;
     private static final int TAG_STREET = 404;
     private static final int TAG_HOUSE_NUMBER = 405;
@@ -287,7 +287,7 @@ public class ApolloEidCard extends SerbianEidCard {
         info.parentGivenName = getString(data, TAG_PARENT_GIVEN_NAME);
         info.sex = getString(data, TAG_SEX);
         info.placeOfBirth = getString(data, TAG_PLACE_OF_BIRTH);
-        info.communityOfBirth = getString(data, TAG_COMMUNITY_OF_BIRTH);
+        info.municipalityOfBirth = getString(data, TAG_MUNICIPALITY_OF_BIRTH);
         info.stateOfBirth = getString(data, TAG_STATE_OF_BIRTH);
         info.dateOfBirth = getString(data, TAG_DATE_OF_BIRTH);
     }
@@ -295,7 +295,7 @@ public class ApolloEidCard extends SerbianEidCard {
     @Override
     protected void parseResidenceData(EidInfo info, Map<Integer, byte[]> data) {
         info.state = getString(data, TAG_STATE);
-        info.community = getString(data, TAG_COMMUNITY);
+        info.municipality = getString(data, TAG_MUNICIPALITY);
         info.place = getString(data, TAG_PLACE);
         info.street = getString(data, TAG_STREET);
         info.houseNumber = getString(data, TAG_HOUSE_NUMBER);

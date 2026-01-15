@@ -1,7 +1,6 @@
 package com.mmcentar.plavicelik;
 
 import android.content.Context;
-import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -9,11 +8,10 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.pdf.PdfDocument;
-import android.os.Environment;
 import android.util.Log;
 
-import java.io.File;
-import java.io.FileOutputStream;
+import androidx.annotation.NonNull;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -65,6 +63,17 @@ public class PdfExporter {
     public PdfExporter(Context context) {
         this.context = context;
         initializePaints();
+    }
+
+    /**
+     * Get a string resource in Serbian locale for PDF generation
+     * PDFs are always generated in Serbian regardless of app language
+     */
+    private String getSerbianString(int resId) {
+        android.content.res.Configuration config = new android.content.res.Configuration(context.getResources().getConfiguration());
+        config.setLocale(new Locale("sr"));
+        Context serbianContext = context.createConfigurationContext(config);
+        return serbianContext.getString(resId);
     }
 
     private void initializePaints() {
@@ -135,6 +144,8 @@ public class PdfExporter {
      * @return Suggested filename in format "LK FirstName LastName YYYY-MM-DD.pdf"
      */
     public static String generateFileName(SerbianEidCard.EidInfo eidInfo) {
+        // Note: This is a static method, so we can't access Context directly
+        // The calling code should handle the "Unknown" default if needed
         // Format: "LK FirstName LastName YYYY-MM-DD.pdf"
         String firstName = eidInfo.givenName != null ? eidInfo.givenName : "Unknown";
         String lastName = eidInfo.surname != null ? eidInfo.surname : "Unknown";
@@ -273,39 +284,8 @@ public class PdfExporter {
     }
 
     /**
-     * Export eID data to PDF file (legacy method for direct file access)
-     * @param eidInfo The eID information to export
-     * @return File object of the created PDF, or null if failed
+     * Draw the entire content of the PDF page
      */
-    public File exportToPdf(SerbianEidCard.EidInfo eidInfo) {
-        try {
-            // Create file name
-            String fileName = generateFileName(eidInfo);
-            File pdfFile = new File(getOutputDirectory(), fileName);
-
-            // Create PDF document
-            PdfDocument document = new PdfDocument();
-            PdfDocument.PageInfo pageInfo = new PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create();
-            PdfDocument.Page page = document.startPage(pageInfo);
-            Canvas canvas = page.getCanvas();
-
-            // Draw content
-            drawContent(canvas, eidInfo);
-
-            document.finishPage(page);
-
-            // Write to file
-            document.writeTo(new FileOutputStream(pdfFile));
-            document.close();
-
-            Log.d(TAG, "PDF created successfully: " + pdfFile.getAbsolutePath());
-            return pdfFile;
-
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to create PDF", e);
-            return null;
-        }
-    }
 
     private void drawContent(Canvas canvas, SerbianEidCard.EidInfo eidInfo) {
         float y = TOP_MARGIN;
@@ -323,7 +303,7 @@ public class PdfExporter {
         float textOffset = (textHeight / 2) - fm.descent;
         int titleY = (int)y + (titleAreaHeight / 2) + (int)textOffset;
 
-        canvas.drawText("ČITAČ ELEKTRONSKE LIČNE KARTE: ŠTAMPA PODATAKA", x + FIELD_PADDING, titleY, titlePaint);
+        canvas.drawText(getSerbianString(R.string.pdf_title), x + FIELD_PADDING, titleY, titlePaint);
         y += titleAreaHeight;
 
         // Bottom horizontal line under title
@@ -351,7 +331,7 @@ public class PdfExporter {
         float sectionTextOffset = (sectionTextHeight / 2) - sectionFm.descent;
         float sectionY = y + (sectionAreaHeight / 2) + sectionTextOffset;
 
-        canvas.drawText("Podaci o građaninu", x + FIELD_PADDING, sectionY, sectionPaint);
+        canvas.drawText(getSerbianString(R.string.pdf_section_personal), x + FIELD_PADDING, sectionY, sectionPaint);
         y += sectionAreaHeight;
 
         // Horizontal line under section header
@@ -360,22 +340,22 @@ public class PdfExporter {
 
         // Personal data fields - using table layout with label column width
         int labelColWidth = LABEL_COL_WIDTH;  // Width for label column
-        y = drawTableRow(canvas, "Prezime:", eidInfo.surname, x, y, labelColWidth) + 1;
-        y = drawTableRow(canvas, "Ime:", eidInfo.givenName, x, y, labelColWidth) + 1;
-        y = drawTableRow(canvas, "Ime jednog roditelja:", eidInfo.parentGivenName, x, y, labelColWidth) + 1;
-        y = drawTableRow(canvas, "Datum rođenja:", formatDate(eidInfo.dateOfBirth), x, y, labelColWidth) + 1;
-        y = drawTableRow(canvas, "Mesto rođenja, opština i država:", formatBirthPlace(eidInfo), x, y, labelColWidth) + 1;
-        y = drawTableRow(canvas, "Prebivalište i adresa stana:", formatResidenceAndAddress(eidInfo), x, y, labelColWidth) + 1;
-        y = drawTableRow(canvas, "Datum promene adrese:", formatAddressDateSimple(eidInfo), x, y, labelColWidth) + 1;
-        y = drawTableRow(canvas, "JMBG:", eidInfo.personalNumber, x, y, labelColWidth) + 1;
-        y = drawTableRow(canvas, "Pol:", eidInfo.sex, x, y, labelColWidth);
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_surname), eidInfo.surname, x, y, labelColWidth) + 1;
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_given_name), eidInfo.givenName, x, y, labelColWidth) + 1;
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_parent_name), eidInfo.parentGivenName, x, y, labelColWidth) + 1;
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_date_of_birth), formatDate(eidInfo.dateOfBirth), x, y, labelColWidth) + 1;
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_place_of_birth), formatBirthPlace(eidInfo), x, y, labelColWidth) + 1;
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_residence_address), formatResidenceAndAddress(eidInfo), x, y, labelColWidth) + 1;
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_address_date), formatAddressDateSimple(eidInfo), x, y, labelColWidth) + 1;
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_personal_number), eidInfo.personalNumber, x, y, labelColWidth) + 1;
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_sex), eidInfo.sex, x, y, labelColWidth);
 
         // Horizontal line
         canvas.drawLine(x, y, PAGE_WIDTH - MARGIN, y, borderPaint);
 
         // "Podaci o dokumentu" section header - with internal margin, vertically centered
         sectionY = y + (sectionAreaHeight / 2) + sectionTextOffset;
-        canvas.drawText("Podaci o dokumentu", x + FIELD_PADDING, sectionY, sectionPaint);
+        canvas.drawText(getSerbianString(R.string.pdf_section_document), x + FIELD_PADDING, sectionY, sectionPaint);
         y += sectionAreaHeight;
 
         // Horizontal line under section header
@@ -383,10 +363,10 @@ public class PdfExporter {
         y += 3;
 
         // Document data fields - using same table layout
-        y = drawTableRow(canvas, "Dokument izdaje:", eidInfo.issuingAuthority, x, y, labelColWidth) + 1;
-        y = drawTableRow(canvas, "Broj dokumenta:", eidInfo.documentRegNo, x, y, labelColWidth) + 1;
-        y = drawTableRow(canvas, "Datum izdavanja:", formatDate(eidInfo.issuingDate), x, y, labelColWidth) + 1;
-        y = drawTableRow(canvas, "Važi do:", formatDate(eidInfo.expiryDate), x, y, labelColWidth);
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_issuing_authority), eidInfo.issuingAuthority, x, y, labelColWidth) + 1;
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_document_number), eidInfo.documentRegNo, x, y, labelColWidth) + 1;
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_issue_date), formatDate(eidInfo.issuingDate), x, y, labelColWidth) + 1;
+        y = drawTableRow(canvas, getSerbianString(R.string.pdf_label_expiry_date), formatDate(eidInfo.expiryDate), x, y, labelColWidth);
 
         // Double horizontal line
         canvas.drawLine(x, y, PAGE_WIDTH - MARGIN, y, borderPaint);
@@ -396,7 +376,7 @@ public class PdfExporter {
         // Timestamp - with internal padding and vertical centering
         int timestampAreaHeight = 28;
         SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
-        String timestamp = "Datum štampe: " + sdf.format(new Date()) + ".";
+        String timestamp = getSerbianString(R.string.pdf_print_date) + " " + sdf.format(new Date()) + ".";
 
         // Calculate vertical center position
         Paint.FontMetrics timestampFm = textPaint.getFontMetrics();
@@ -415,8 +395,7 @@ public class PdfExporter {
         y += 15;
 
         // Footer disclaimer text (9pt) - using initialized footerPaint
-        String footer = "U čipu lične karte, podaci o imenu i prezimenu imaoca lične karte ispisani su na nacionalnom pismu onako kako su " +
-                       "ispisani na samom obrascu lične karte, dok su ostali podaci ispisani latiničkim pismom.";
+        String footer = getSerbianString(R.string.pdf_footer);
         drawMultilineText(canvas, footer, x, (int)y, PAGE_WIDTH - MARGIN * 2, footerPaint);
 
         y += 19;
@@ -607,9 +586,9 @@ public class PdfExporter {
         if (eidInfo.placeOfBirth != null && !eidInfo.placeOfBirth.isEmpty()) {
             sb.append(eidInfo.placeOfBirth);
         }
-        if (eidInfo.communityOfBirth != null && !eidInfo.communityOfBirth.isEmpty()) {
+        if (eidInfo.municipalityOfBirth != null && !eidInfo.municipalityOfBirth.isEmpty()) {
             if (sb.length() > 0) sb.append(", ");
-            sb.append(eidInfo.communityOfBirth);
+            sb.append(eidInfo.municipalityOfBirth);
         }
         if (eidInfo.stateOfBirth != null && !eidInfo.stateOfBirth.isEmpty()) {
             if (sb.length() > 0) sb.append(", ");
@@ -629,35 +608,41 @@ public class PdfExporter {
         if (eidInfo.place != null && !eidInfo.place.isEmpty()) {
             sb.append(eidInfo.place);
         }
-        if (eidInfo.community != null && !eidInfo.community.isEmpty()) {
+        if (eidInfo.municipality != null && !eidInfo.municipality.isEmpty()) {
             if (sb.length() > 0) sb.append(", ");
-            sb.append(eidInfo.community);
+            sb.append(eidInfo.municipality);
         }
         if (eidInfo.street != null && !eidInfo.street.isEmpty()) {
             if (sb.length() > 0) sb.append(", ");
             sb.append(eidInfo.street).append(" ");
 
             // Build house number with floor/apartment: e.g., "053/4/20"
-            StringBuilder houseNum = new StringBuilder();
-            if (eidInfo.houseNumber != null && !eidInfo.houseNumber.isEmpty()) {
-                houseNum.append(eidInfo.houseNumber);
-                if (eidInfo.houseLetter != null && !eidInfo.houseLetter.isEmpty()) {
-                    houseNum.append(eidInfo.houseLetter);
-                }
-            }
-
-            // Add floor and apartment with slashes
-            if (eidInfo.floor != null && !eidInfo.floor.isEmpty()) {
-                houseNum.append("/").append(eidInfo.floor);
-            }
-            if (eidInfo.apartmentNumber != null && !eidInfo.apartmentNumber.isEmpty()) {
-                houseNum.append("/").append(eidInfo.apartmentNumber);
-            }
+            StringBuilder houseNum = getHouseNum(eidInfo);
 
             sb.append(houseNum.toString());
         }
 
         return sb.toString();
+    }
+
+    @NonNull
+    private static StringBuilder getHouseNum(SerbianEidCard.EidInfo eidInfo) {
+        StringBuilder houseNum = new StringBuilder();
+        if (eidInfo.houseNumber != null && !eidInfo.houseNumber.isEmpty()) {
+            houseNum.append(eidInfo.houseNumber);
+            if (eidInfo.houseLetter != null && !eidInfo.houseLetter.isEmpty()) {
+                houseNum.append(eidInfo.houseLetter);
+            }
+        }
+
+        // Add floor and apartment with slashes
+        if (eidInfo.floor != null && !eidInfo.floor.isEmpty()) {
+            houseNum.append("/").append(eidInfo.floor);
+        }
+        if (eidInfo.apartmentNumber != null && !eidInfo.apartmentNumber.isEmpty()) {
+            houseNum.append("/").append(eidInfo.apartmentNumber);
+        }
+        return houseNum;
     }
 
     /**
@@ -667,20 +652,11 @@ public class PdfExporter {
         if (eidInfo.addressDate != null && !eidInfo.addressDate.isEmpty()) {
             // Check if date is the invalid default value 01.01.0001
             if (eidInfo.addressDate.equals("01010001")) {
-                return "Nije dostupan";
+                return getSerbianString(R.string.pdf_not_available);
             }
             return formatDate(eidInfo.addressDate);
         }
-        return "Nije dostupan";
-    }
-
-    private File getOutputDirectory() {
-        // Use Downloads directory for PDFs
-        File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-        if (!downloadsDir.exists()) {
-            downloadsDir.mkdirs();
-        }
-        return downloadsDir;
+        return getSerbianString(R.string.pdf_not_available);
     }
 }
 

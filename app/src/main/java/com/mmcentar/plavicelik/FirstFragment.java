@@ -35,6 +35,30 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
             mainActivity.setCardStatusListener(this);
         }
 
+        // Set up FAB click listener
+        binding.fab.setOnClickListener(v -> {
+            if (mainActivity != null) {
+                mainActivity.exportPdf();
+            }
+        });
+        // FAB is initially disabled until card is read
+        binding.fab.setEnabled(false);
+
+        // Handle window insets for FAB positioning (since we don't use fitsSystemWindows)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, windowInsets) -> {
+            androidx.core.graphics.Insets insets = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+
+            // Update FAB bottom margin to account for navigation bar
+            android.view.ViewGroup.MarginLayoutParams fabParams =
+                (android.view.ViewGroup.MarginLayoutParams) binding.fab.getLayoutParams();
+            fabParams.bottomMargin = insets.bottom + (int) (16 * getResources().getDisplayMetrics().density);
+            fabParams.rightMargin = insets.right + (int) (16 * getResources().getDisplayMetrics().density);
+            binding.fab.setLayoutParams(fabParams);
+
+            return windowInsets;
+        });
+
+
         // Set up card reader info link button
         binding.buttonReaderLink.setOnClickListener(v -> {
             String url = getString(R.string.reader_info_url);
@@ -80,7 +104,6 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
         if (binding != null) {
             binding.textViewStatus.setText(R.string.status_reader_connected);
             binding.cardReaderInfo.setVisibility(View.GONE);
-//            Snackbar.make(binding.getRoot(), R.string.status_reader_connected, Snackbar.LENGTH_SHORT).show();
         }
     }
 
@@ -108,10 +131,27 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
     public void onCardRemoved() {
         if (binding != null) {
             binding.textViewStatus.setText(R.string.status_insert_card);
-            hideAllCards();
-            binding.imageViewPhoto.setVisibility(View.GONE);
-            binding.imageViewPhoto.setImageBitmap(null);
-            Snackbar.make(binding.getRoot(), R.string.status_card_removed, Snackbar.LENGTH_SHORT).show();
+
+            // Animate cards out with reverse staggered timing (document first, personal last)
+            animateCardOut(binding.cardDocument, 0);
+            animateCardOut(binding.cardResidence, 100);
+            animateCardOut(binding.cardPersonal, 200);
+
+            // Hide photo after animation completes
+            binding.getRoot().postDelayed(() -> {
+                if (binding != null) {
+                    binding.imageViewPhoto.setVisibility(View.GONE);
+                    binding.imageViewPhoto.setImageBitmap(null);
+                    binding.cardSettings.setVisibility(View.GONE);
+                    binding.textViewAtr.setText(R.string.atr_none);
+                    binding.fab.setEnabled(false);
+                }
+            }, 500);  // Wait for all animations to complete
+
+            // Anchor Snackbar to FAB so it appears above it without pushing it
+            Snackbar snackbar = Snackbar.make(binding.getRoot(), R.string.status_card_removed, Snackbar.LENGTH_SHORT);
+            snackbar.setAnchorView(binding.fab);
+            snackbar.show();
         }
     }
 
@@ -130,6 +170,9 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
         if (binding != null && eidInfo != null) {
             binding.textViewStatus.setText(R.string.success_eid_read);
 
+            // Enable FAB now that we have eID data
+            binding.fab.setEnabled(true);
+
             // Display photo if available
             if (eidInfo.photo != null) {
                 binding.imageViewPhoto.setImageBitmap(eidInfo.photo);
@@ -137,14 +180,6 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
             } else {
                 binding.imageViewPhoto.setVisibility(View.GONE);
             }
-
-            // Format and display document data
-            String docText = getString(R.string.field_document_no) + " " + eidInfo.documentRegNo + "\n" +
-                    getString(R.string.field_issued) + " " + formatDate(eidInfo.issuingDate) + "\n" +
-                    getString(R.string.field_expires) + " " + formatDate(eidInfo.expiryDate) + "\n" +
-                    getString(R.string.field_issuing_authority) + " " + eidInfo.issuingAuthority;
-            binding.textViewDocument.setText(docText);
-            binding.cardDocument.setVisibility(View.VISIBLE);
 
             // Format and display personal data
             StringBuilder personalText = new StringBuilder();
@@ -166,19 +201,19 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
             personalText.append(getString(R.string.field_date_of_birth)).append(" ").append(formatDate(eidInfo.dateOfBirth)).append("\n");
             if (eidInfo.placeOfBirth != null && !eidInfo.placeOfBirth.isEmpty()) {
                 personalText.append(getString(R.string.field_place_of_birth)).append(" ").append(eidInfo.placeOfBirth);
-                if (eidInfo.communityOfBirth != null && !eidInfo.communityOfBirth.isEmpty()) {
-                    personalText.append(", ").append(eidInfo.communityOfBirth);
+                if (eidInfo.municipalityOfBirth != null && !eidInfo.municipalityOfBirth.isEmpty()) {
+                    personalText.append(", ").append(eidInfo.municipalityOfBirth);
                 }
                 if (eidInfo.stateOfBirth != null && !eidInfo.stateOfBirth.isEmpty()) {
                     personalText.append(", ").append(eidInfo.stateOfBirth);
                 }
             }
             binding.textViewPersonal.setText(personalText.toString());
-            binding.cardPersonal.setVisibility(View.VISIBLE);
 
             // Format and display residence data
             StringBuilder residenceText = new StringBuilder();
             if (eidInfo.street != null && !eidInfo.street.isEmpty()) {
+                residenceText.append(getString(R.string.field_street_no)).append(" ");
                 residenceText.append(eidInfo.street).append(" ").append(eidInfo.houseNumber);
                 if (eidInfo.houseLetter != null && !eidInfo.houseLetter.isEmpty()) {
                     residenceText.append(eidInfo.houseLetter);
@@ -186,10 +221,16 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
                 residenceText.append("\n");
 
                 if (eidInfo.entrance != null && !eidInfo.entrance.isEmpty()) {
-                    residenceText.append(getString(R.string.field_entrance)).append(" ").append(eidInfo.entrance).append(" ");
+                    residenceText.append(getString(R.string.field_entrance)).append(" ").append(eidInfo.entrance);
+                    if (eidInfo.floor != null && !eidInfo.floor.isEmpty() || eidInfo.apartmentNumber != null && !eidInfo.apartmentNumber.isEmpty()) {
+                        residenceText.append(", ");
+                    }
                 }
                 if (eidInfo.floor != null && !eidInfo.floor.isEmpty()) {
-                    residenceText.append(getString(R.string.field_floor)).append(" ").append(eidInfo.floor).append(" ");
+                    residenceText.append(getString(R.string.field_floor)).append(" ").append(eidInfo.floor);
+                    if (eidInfo.apartmentNumber != null && !eidInfo.apartmentNumber.isEmpty()) {
+                        residenceText.append(", ");
+                    }
                 }
                 if (eidInfo.apartmentNumber != null && !eidInfo.apartmentNumber.isEmpty()) {
                     residenceText.append(getString(R.string.field_apartment)).append(" ").append(eidInfo.apartmentNumber);
@@ -200,8 +241,9 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
                     residenceText.append("\n");
                 }
             }
-            residenceText.append(eidInfo.place).append(", ").append(eidInfo.community).append("\n");
-            residenceText.append(eidInfo.state);
+            residenceText.append(getString(R.string.field_place)).append(" ").append(eidInfo.place).append("\n");
+            residenceText.append(getString(R.string.field_municipality)).append(" ").append(eidInfo.municipality).append("\n");
+            residenceText.append(getString(R.string.field_state)).append(" ").append(eidInfo.state);
             if (eidInfo.addressDate != null && !eidInfo.addressDate.isEmpty()) {
                 // Check if date is the invalid default value 01.01.0001
                 if (eidInfo.addressDate.equals("01010001")) {
@@ -211,10 +253,56 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
                 }
             }
             binding.textViewResidence.setText(residenceText.toString());
-            binding.cardResidence.setVisibility(View.VISIBLE);
 
-            // Success message already shown in status text - no need for Snackbar
+            // Format and display document data
+            String docText = getString(R.string.field_document_no) + " " + eidInfo.documentRegNo + "\n" +
+                    getString(R.string.field_issued) + " " + formatDate(eidInfo.issuingDate) + "\n" +
+                    getString(R.string.field_expires) + " " + formatDate(eidInfo.expiryDate) + "\n" +
+                    getString(R.string.field_issuing_authority) + " " + eidInfo.issuingAuthority;
+            binding.textViewDocument.setText(docText);
+
+            // Show cards with staggered slide-in animation
+            animateCardIn(binding.cardPersonal, 0);
+            animateCardIn(binding.cardResidence, 150);
+            animateCardIn(binding.cardDocument, 300);
         }
+    }
+
+    /**
+     * Animate a card sliding in from bottom with a delay
+     */
+    private void animateCardIn(View card, long delayMillis) {
+        card.setVisibility(View.VISIBLE);
+        android.view.animation.Animation slideIn = android.view.animation.AnimationUtils.loadAnimation(
+            requireContext(), R.anim.slide_in_bottom);
+        slideIn.setStartOffset(delayMillis);
+        card.startAnimation(slideIn);
+    }
+
+    /**
+     * Animate a card sliding out to bottom with a delay
+     */
+    private void animateCardOut(View card, long delayMillis) {
+        if (card.getVisibility() != View.VISIBLE) {
+            return;  // Don't animate if already hidden
+        }
+
+        android.view.animation.Animation slideOut = android.view.animation.AnimationUtils.loadAnimation(
+            requireContext(), R.anim.slide_out_bottom);
+        slideOut.setStartOffset(delayMillis);
+        slideOut.setAnimationListener(new android.view.animation.Animation.AnimationListener() {
+            @Override
+            public void onAnimationStart(android.view.animation.Animation animation) {}
+
+            @Override
+            public void onAnimationEnd(android.view.animation.Animation animation) {
+                card.setVisibility(View.GONE);
+            }
+
+            @Override
+            public void onAnimationRepeat(android.view.animation.Animation animation) {}
+        });
+        card.startAnimation(slideOut);
     }
 
     @Override
@@ -238,6 +326,9 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
         binding.cardResidence.setVisibility(View.GONE);
         binding.cardSettings.setVisibility(View.GONE);
         binding.textViewAtr.setText(R.string.atr_none);
+
+        // Disable FAB when there's no data
+        binding.fab.setEnabled(false);
     }
 
     private String formatAtr(String atr) {

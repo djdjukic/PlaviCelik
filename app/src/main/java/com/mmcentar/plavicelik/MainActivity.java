@@ -15,6 +15,8 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
@@ -46,7 +48,9 @@ public class MainActivity extends AppCompatActivity {
     private static final String ACTION_USB_PERMISSION = "com.alcorlink.smartcard.USB_PERMISSION";
     private static final long CARD_POLL_INTERVAL_MS = 500;
     private static final int REQUEST_STORAGE_PERMISSION = 100;
-    private static final int REQUEST_CREATE_PDF = 101;
+
+    // Activity Result Launcher for creating PDF documents
+    private ActivityResultLauncher<Intent> createDocumentLauncher;
 
     // Listener interface for card events
     public interface CardStatusListener {
@@ -90,22 +94,56 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // Initialize Activity Result Launcher for PDF creation
+        createDocumentLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    android.net.Uri uri = result.getData().getData();
+                    if (uri != null) {
+                        handlePdfSaveResult(uri);
+                        performPdfExport(uri);
+                    }
+                }
+            }
+        );
+
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         setSupportActionBar(binding.toolbar);
 
-        NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_content_main);
-        appBarConfiguration = new AppBarConfiguration.Builder(navController.getGraph()).build();
-        NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
+        // Handle edge-to-edge display - extend toolbar into status bar, handle FAB for nav bar
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, windowInsets) -> {
+            androidx.core.graphics.Insets insets = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
 
-        binding.fab.setOnClickListener(view -> {
-            if (currentEidInfo != null) {
-                exportPdf();
-            } else {
-                Snackbar.make(view, R.string.error_no_eid_data, Snackbar.LENGTH_SHORT).show();
+            // Add top padding to toolbar for status bar (extends navy blue into status bar)
+            binding.toolbar.setPadding(
+                binding.toolbar.getPaddingLeft(),
+                insets.top,
+                binding.toolbar.getPaddingRight(),
+                binding.toolbar.getPaddingBottom()
+            );
+
+            // Adjust toolbar height to accommodate status bar padding
+            android.view.ViewGroup.LayoutParams toolbarParams = binding.toolbar.getLayoutParams();
+            int actionBarSize = 0;
+            android.util.TypedValue tv = new android.util.TypedValue();
+            if (getTheme().resolveAttribute(android.R.attr.actionBarSize, tv, true)) {
+                actionBarSize = android.util.TypedValue.complexToDimensionPixelSize(tv.data, getResources().getDisplayMetrics());
             }
+            toolbarParams.height = actionBarSize + insets.top;
+            binding.toolbar.setLayoutParams(toolbarParams);
+
+            // Don't consume insets - let them pass through to fragments for FAB positioning
+            return windowInsets;
         });
-        binding.fab.setEnabled(false); // Disabled until ATR is read
+
+        // Setup navigation after the view is fully laid out (FragmentContainerView requirement)
+        binding.getRoot().post(() -> {
+            NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_content_main);
+            appBarConfiguration = new AppBarConfiguration.Builder(navController.getGraph()).build();
+            NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
+        });
 
         // Initialize executors and handler
         executorService = Executors.newSingleThreadExecutor();
@@ -389,7 +427,6 @@ public class MainActivity extends AppCompatActivity {
                     if (cardStatusListener != null) {
                         cardStatusListener.onCardRemoved();
                     }
-                    binding.fab.setEnabled(false);
                 }
             }
         });
@@ -442,10 +479,7 @@ public class MainActivity extends AppCompatActivity {
                     // Check if this is a Serbian eID card
                     if (!SerbianEidCard.isSerbianEidCard(atr)) {
                         Log.w(TAG, "Not a recognized Serbian eID card, skipping data read");
-                        mainHandler.post(() -> {
-                            notifyStatus(getString(R.string.status_not_serbian_eid));
-                            binding.fab.setEnabled(false);
-                        });
+                        mainHandler.post(() -> notifyStatus(getString(R.string.status_not_serbian_eid)));
                         int powerOffStatus = powerOff();
                         if (powerOffStatus != SCError.READER_SUCCESSFUL) {
                             Log.e(TAG, "Failed to power off card after ATR read");
@@ -470,16 +504,11 @@ public class MainActivity extends AppCompatActivity {
                             if (cardStatusListener != null) {
                                 cardStatusListener.onEidDataRead(eidInfo);
                             }
-                            binding.fab.setEnabled(true);
                         });
 
                     } catch (Exception e) {
                         Log.e(TAG, "Failed to read eID data: " + e.getMessage(), e);
-                        mainHandler.post(() -> {
-                            notifyError("Failed to read eID data: " + e.getMessage());
-                            // Still enable FAB even if eID reading fails (ATR was successful)
-                            binding.fab.setEnabled(true);
-                        });
+                        mainHandler.post(() -> notifyError("Failed to read eID data: " + e.getMessage()));
                     }
 
                     powerOff();
@@ -561,11 +590,14 @@ public class MainActivity extends AppCompatActivity {
             if (cardStatusListener != null) {
                 cardStatusListener.onReaderDisconnected();
             }
-            binding.fab.setEnabled(false);
         });
     }
 
     private void closeReader() {
+        closeReader(true); // Default behavior: recreate for reconnection
+    }
+
+    private void closeReader(boolean recreateHardwareInterface) {
         if (mReader != null) {
             try {
                 mReader.close();
@@ -583,9 +615,16 @@ public class MainActivity extends AppCompatActivity {
             } catch (Exception e) {
                 Log.e(TAG, "Error closing hardware: " + e.getMessage());
             }
-            // Recreate HardwareInterface for future reconnection
-            mMyDev = new HardwareInterface(HWType.eUSB, this.getApplicationContext());
-            Log.d(TAG, "HardwareInterface recreated for reconnection");
+
+            if (recreateHardwareInterface) {
+                // Recreate HardwareInterface for future reconnection
+                mMyDev = new HardwareInterface(HWType.eUSB, this.getApplicationContext());
+                Log.d(TAG, "HardwareInterface recreated for reconnection");
+            } else {
+                // Final cleanup - set to null without recreating
+                mMyDev = null;
+                Log.d(TAG, "Hardware interface fully released");
+            }
         }
     }
 
@@ -646,7 +685,7 @@ public class MainActivity extends AppCompatActivity {
         billingManager.startConnection();
     }
 
-    private void exportPdf() {
+    public void exportPdf() {
         if (currentEidInfo == null) {
             Snackbar.make(binding.getRoot(), R.string.error_no_eid_data, Snackbar.LENGTH_SHORT).show();
             return;
@@ -688,26 +727,68 @@ public class MainActivity extends AppCompatActivity {
         intent.setType("application/pdf");
         intent.putExtra(android.content.Intent.EXTRA_TITLE, suggestedFileName);
 
-        // Suggest Documents folder if available (API 26+)
+        // Try to restore last used directory, with Documents as default
+        // Note: EXTRA_INITIAL_URI is just a hint. If the directory doesn't exist,
+        // Android's file picker will automatically fall back to the nearest accessible parent
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
-                android.provider.DocumentsContract.buildDocumentUri(
-                    "com.android.externalstorage.documents",
-                    "primary:Documents"
-                ));
+            android.content.SharedPreferences prefs = getSharedPreferences("PlaviCelik", MODE_PRIVATE);
+            String lastDocumentId = prefs.getString("last_save_directory", null);
+
+            Log.d(TAG, "Last saved document ID from preferences: " + lastDocumentId);
+
+            String documentIdToUse;
+
+            if (lastDocumentId != null && !lastDocumentId.isEmpty()) {
+                // Use the saved directory if we have one
+                documentIdToUse = lastDocumentId;
+                Log.d(TAG, "Using saved directory: " + documentIdToUse);
+            } else {
+                // Default to Documents folder (if it doesn't exist, Android will show parent directory)
+                documentIdToUse = "primary:Documents";
+                Log.d(TAG, "No saved directory, defaulting to Documents folder");
+            }
+
+            // Build URI for EXTRA_INITIAL_URI
+            android.net.Uri initialUri = android.provider.DocumentsContract.buildDocumentUri(
+                "com.android.externalstorage.documents",
+                documentIdToUse
+            );
+
+            Log.d(TAG, "Setting EXTRA_INITIAL_URI to: " + initialUri);
+
+            intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, initialUri);
         }
 
-        startActivityForResult(intent, REQUEST_CREATE_PDF);
+        createDocumentLauncher.launch(intent);
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
+    private void handlePdfSaveResult(android.net.Uri uri) {
+        // Save the parent directory for next time (API 26+)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            try {
+                // Get the document ID from the URI
+                String documentId = android.provider.DocumentsContract.getDocumentId(uri);
+                Log.d(TAG, "Full document ID: " + documentId);
 
-        if (requestCode == REQUEST_CREATE_PDF && resultCode == RESULT_OK) {
-            if (data != null && data.getData() != null) {
-                android.net.Uri uri = data.getData();
-                performPdfExport(uri);
+                // Extract the parent path from the document ID
+                // Document ID format is typically "primary:Documents/filename.pdf"
+                // We want to save just "primary:Documents" part
+                int lastSlash = documentId.lastIndexOf('/');
+                if (lastSlash != -1) {
+                    String parentDocumentId = documentId.substring(0, lastSlash);
+
+                    // Save just the document ID string (not a full URI)
+                    android.content.SharedPreferences prefs = getSharedPreferences("PlaviCelik", MODE_PRIVATE);
+                    prefs.edit().putString("last_save_directory", parentDocumentId).apply();
+
+                    Log.d(TAG, "Saved parent directory: " + parentDocumentId);
+                } else {
+                    // No slash means it's in the root, save as-is
+                    Log.d(TAG, "No parent directory found in: " + documentId);
+                }
+            } catch (Exception e) {
+                // If we can't extract the directory, just skip saving it
+                Log.w(TAG, "Could not save last directory", e);
             }
         }
     }
@@ -724,7 +805,20 @@ public class MainActivity extends AppCompatActivity {
 
             mainHandler.post(() -> {
                 if (success) {
-                    Snackbar.make(binding.getRoot(), R.string.success_pdf_saved, Snackbar.LENGTH_LONG).show();
+                    Snackbar snackbar = Snackbar.make(binding.getRoot(), R.string.success_pdf_saved, Snackbar.LENGTH_LONG);
+                    snackbar.setAction(R.string.pdf_open_button_label, v -> {
+                        // Open the PDF with the default viewer
+                        Intent intent = new Intent(Intent.ACTION_VIEW);
+                        intent.setDataAndType(uri, "application/pdf");
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        try {
+                            startActivity(intent);
+                        } catch (android.content.ActivityNotFoundException e) {
+                            Snackbar.make(binding.getRoot(), "No PDF viewer found", Snackbar.LENGTH_SHORT).show();
+                        }
+                    });
+                    snackbar.setAnchorView(null); // Don't anchor to FAB - appear at bottom
+                    snackbar.show();
                 } else {
                     Snackbar.make(binding.getRoot(), R.string.error_pdf_export, Snackbar.LENGTH_LONG).show();
                 }
@@ -759,9 +853,9 @@ public class MainActivity extends AppCompatActivity {
             Log.e(TAG, "Error unregistering receiver: " + e.getMessage());
         }
 
-        // Stop polling and close reader
+        // Stop polling and close reader (don't recreate hardware interface)
         stopCardPolling();
-        closeReader();
+        closeReader(false); // Final cleanup - don't recreate
 
         // Shutdown executors
         if (cardPollingExecutor != null) {

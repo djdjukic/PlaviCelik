@@ -78,6 +78,10 @@
     <string name="field_date_of_birth">Date of Birth:</string>
     <string name="field_place_of_birth">Place of Birth:</string>
     <string name="field_address_date">Address Date:</string>
+    <string name="field_street_no">Street and No:</string>
+    <string name="field_place">City/town:</string>
+    <string name="field_municipality">Municipality:</string>
+    <string name="field_state">Country:</string>
     <string name="field_entrance">Entrance:</string>
     <string name="field_floor">Floor:</string>
     <string name="field_apartment">Apartment:</string>
@@ -105,6 +109,37 @@
     <!-- Language options -->
     <string name="language_system">System default</string>
     <string name="language_english">English</string>
-    <string name="language_serbian">Српски</string>
+    <string name="language_serbian">Srpski</string>
+
+    <!-- Sample data (for design-time preview only) -->
+    <string name="sample_status" translatable="false">✅ ID card read successfully</string>
+    <string name="sample_atr" translatable="false">ATR: 3B DF 96 00 80 31 FE 45 00 31 B9 64 04 1F C0 0A 31 C0 73 9E 01 0B 83 00 90 00</string>
+    <string name="sample_personal" translatable="false">Surname: Bobanović\nGiven Name: Boban\nParent\'s Name: Žika\n\nJMBG: 1234567890123\nSex: M\nDate of Birth: 01.01.1960\nPlace of Birth: Bobanovci, Serbia</string>
+    <string name="sample_residence" translatable="false">Street and No: Bobanovačka bb\nApartment: 1\nPlace: Bobanovci\nMunicipality: Bobanovci\nCountry: SRB</string>
+    <string name="sample_document" translatable="false">Document No: 123456789\nIssued: 01.01.2020\nExpires: 01.01.2030\nIssuing Authority: SUP Bobanovci</string>
+
+    <!-- PDF Export -->
+    <string name="pdf_open_button_label">Open</string>
+    <string name="pdf_filename_prefix" translatable="false">LK</string>
+    <string name="pdf_filename_unknown">Unknown</string>
+    <string name="pdf_title">ELECTRONIC ID CARD READER: DATA PRINTOUT</string>
+    <string name="pdf_section_personal">Personal Data</string>
+    <string name="pdf_section_document">Document Data</string>
+    <string name="pdf_label_surname">Surname:</string>
+    <string name="pdf_label_given_name">Given Name:</string>
+    <string name="pdf_label_parent_name">Parent\'s Name:</string>
+    <string name="pdf_label_date_of_birth">Date of Birth:</string>
+    <string name="pdf_label_place_of_birth">Place of Birth, Municipality and State:</string>
+    <string name="pdf_label_residence_address">Residence and Address:</string>
+    <string name="pdf_label_address_date">Date of Address Change:</string>
+    <string name="pdf_label_personal_number">Personal Number:</string>
+    <string name="pdf_label_sex">Sex:</string>
+    <string name="pdf_label_issuing_authority">Issued by:</string>
+    <string name="pdf_label_document_number">Document Number:</string>
+    <string name="pdf_label_issue_date">Issue Date:</string>
+    <string name="pdf_label_expiry_date">Valid Until:</string>
+    <string name="pdf_print_date">Print Date:</string>
+    <string name="pdf_not_available">Not Available</string>
+    <string name="pdf_footer">The data on the chip of the ID card, regarding the name and surname of the ID card holder, are written in the national script as they are written on the ID card form itself, while other data are written in Latin script.</string>
 </resources>
 

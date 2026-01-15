@@ -79,6 +79,10 @@
     <string name="field_date_of_birth">Datum rođenja:</string>
     <string name="field_place_of_birth">Mesto rođenja:</string>
     <string name="field_address_date">Datum promene adrese:</string>
+    <string name="field_street_no">Ulica i broj:</string>
+    <string name="field_place">Mesto:</string>
+    <string name="field_municipality">Opština:</string>
+    <string name="field_state">Država:</string>
     <string name="field_entrance">Ulaz:</string>
     <string name="field_floor">Sprat:</string>
     <string name="field_apartment">Stan:</string>
@@ -107,5 +111,36 @@
     <string name="language_system">Sistemski (jezik telefona)</string>
     <string name="language_english">English</string>
     <string name="language_serbian">Srpski</string>
+
+    <!-- Sample data (for design-time preview only) -->
+    <string name="sample_status" translatable="false">✅ Lična karta uspešno očitana</string>
+    <string name="sample_atr" translatable="false">ATR: 3B DF 96 00 80 31 FE 45 00 31 B9 64 04 1F C0 0A 31 C0 73 9E 01 0B 83 00 90 00</string>
+    <string name="sample_personal" translatable="false">Prezime: Bobanović\nIme: Boban\nIme jednog roditelja: Žika\n\nJMBG: 1234567890123\nPol: M\nDatum rođenja: 01.01.1960\nMesto rođenja: Bobanovci, Srbija</string>
+    <string name="sample_residence" translatable="false">Ulica i broj: Bobanovačka bb\nStan: 1\nMesto: Beograd\nOpština: Bobanovci\nDržava: SRB</string>
+    <string name="sample_document" translatable="false">Broj dokumenta: 123456789\nDatum izdavanja: 01.01.2020\nVaži do: 01.01.2030\nIzdato od: SUP Bobanovci</string>
+
+    <!-- PDF Export -->
+    <string name="pdf_open_button_label">Otvori</string>
+    <string name="pdf_filename_prefix" translatable="false">LK</string>
+    <string name="pdf_filename_unknown">Nepoznato</string>
+    <string name="pdf_title">ČITAČ ELEKTRONSKE LIČNE KARTE: ŠTAMPA PODATAKA</string>
+    <string name="pdf_section_personal">Podaci o građaninu</string>
+    <string name="pdf_section_document">Podaci o dokumentu</string>
+    <string name="pdf_label_surname">Prezime:</string>
+    <string name="pdf_label_given_name">Ime:</string>
+    <string name="pdf_label_parent_name">Ime jednog roditelja:</string>
+    <string name="pdf_label_date_of_birth">Datum rođenja:</string>
+    <string name="pdf_label_place_of_birth">Mesto rođenja, opština i država:</string>
+    <string name="pdf_label_residence_address">Prebivalište i adresa stana:</string>
+    <string name="pdf_label_address_date">Datum promene adrese:</string>
+    <string name="pdf_label_personal_number">JMBG:</string>
+    <string name="pdf_label_sex">Pol:</string>
+    <string name="pdf_label_issuing_authority">Dokument izdaje:</string>
+    <string name="pdf_label_document_number">Broj dokumenta:</string>
+    <string name="pdf_label_issue_date">Datum izdavanja:</string>
+    <string name="pdf_label_expiry_date">Važi do:</string>
+    <string name="pdf_print_date">Datum štampe:</string>
+    <string name="pdf_not_available">Nije dostupan</string>
+    <string name="pdf_footer">U čipu lične karte, podaci o imenu i prezimenu imaoca lične karte ispisani su na nacionalnom pismu onako kako su ispisani na samom obrascu lične karte, dok su ostali podaci ispisani latiničkim pismom.</string>
 </resources>
 

@@ -11,6 +11,7 @@ import com.android.billingclient.api.BillingClient;
 import com.android.billingclient.api.BillingClientStateListener;
 import com.android.billingclient.api.BillingFlowParams;
 import com.android.billingclient.api.BillingResult;
+import com.android.billingclient.api.PendingPurchasesParams;
 import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.PurchasesUpdatedListener;
@@ -60,9 +61,15 @@ public class BillingManager implements PurchasesUpdatedListener {
 
     public BillingManager(Activity activity) {
         this.activity = activity;
+
+        // Billing Library v8 requires PendingPurchasesParams
+        PendingPurchasesParams pendingPurchasesParams = PendingPurchasesParams.newBuilder()
+                .enableOneTimeProducts()
+                .build();
+
         this.billingClient = BillingClient.newBuilder(activity)
                 .setListener(this)
-                .enablePendingPurchases()
+                .enablePendingPurchases(pendingPurchasesParams)
                 .build();
     }
 
@@ -166,9 +173,10 @@ public class BillingManager implements PurchasesUpdatedListener {
                 .setProductList(productList)
                 .build();
 
-        billingClient.queryProductDetailsAsync(params, (billingResult, productDetailsList) -> {
+        billingClient.queryProductDetailsAsync(params, (billingResult, queryProductDetailsResult) -> {
             Log.d(TAG, "Product details query response code: " + billingResult.getResponseCode());
             if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                List<ProductDetails> productDetailsList = queryProductDetailsResult.getProductDetailsList();
                 if (productDetailsList != null && !productDetailsList.isEmpty()) {
                     pdfExportProductDetails = productDetailsList.get(0);
                     Log.d(TAG, "Product details retrieved: " + pdfExportProductDetails.getTitle());

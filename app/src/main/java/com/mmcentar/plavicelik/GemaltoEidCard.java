@@ -32,12 +32,12 @@ public class GemaltoEidCard extends SerbianEidCard {
     private static final int TAG_PARENT_GIVEN_NAME = 1561;
     private static final int TAG_SEX = 1562;
     private static final int TAG_PLACE_OF_BIRTH = 1563;
-    private static final int TAG_COMMUNITY_OF_BIRTH = 1564;
+    private static final int TAG_MUNICIPALITY_OF_BIRTH = 1564;
     private static final int TAG_STATE_OF_BIRTH = 1565;
     private static final int TAG_DATE_OF_BIRTH = 1566;
 
     private static final int TAG_STATE = 1568;
-    private static final int TAG_COMMUNITY = 1569;
+    private static final int TAG_MUNICIPALITY = 1569;
     private static final int TAG_PLACE = 1570;
     private static final int TAG_STREET = 1571;
     private static final int TAG_HOUSE_NUMBER = 1572;
@@ -426,7 +426,7 @@ public class GemaltoEidCard extends SerbianEidCard {
         info.parentGivenName = getString(data, TAG_PARENT_GIVEN_NAME);
         info.sex = getString(data, TAG_SEX);
         info.placeOfBirth = getString(data, TAG_PLACE_OF_BIRTH);
-        info.communityOfBirth = getString(data, TAG_COMMUNITY_OF_BIRTH);
+        info.municipalityOfBirth = getString(data, TAG_MUNICIPALITY_OF_BIRTH);
         info.stateOfBirth = getString(data, TAG_STATE_OF_BIRTH);
         info.dateOfBirth = getString(data, TAG_DATE_OF_BIRTH);
     }
@@ -434,7 +434,7 @@ public class GemaltoEidCard extends SerbianEidCard {
     @Override
     protected void parseResidenceData(EidInfo info, Map<Integer, byte[]> data) {
         info.state = getString(data, TAG_STATE);
-        info.community = getString(data, TAG_COMMUNITY);
+        info.municipality = getString(data, TAG_MUNICIPALITY);
         info.place = getString(data, TAG_PLACE);
         info.street = getString(data, TAG_STREET);
         info.houseNumber = getString(data, TAG_HOUSE_NUMBER);

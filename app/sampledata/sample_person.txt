@@ -1,0 +1,20 @@
+Boban Bobanović
+JMBG: 1234567890123
+Datum rođenja: 01.01.1960
+Mesto rođenja: Beograd
+Država rođenja: Srbija
+Pol: Muški
+Država državljanstva: Srbija
+
+Prezime roditelja: Bobanović, Žikić
+Ime roditelja: Dragutin, Bobanka
+
+Ulica i broj: Bulevar Kralja Aleksandra 123
+Mesto: Beograd
+Opština: Vračar
+Apartman: 45
+
+Datum izdavanja: 01.01.2020
+Važi do: 01.01.2030
+Broj dokumenta: 123456789
+Izdato od: SUP Beograd

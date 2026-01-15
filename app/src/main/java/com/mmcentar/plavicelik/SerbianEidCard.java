@@ -13,7 +13,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 import amlib.ccid.Reader;
-import amlib.ccid.SCError;
 
 /**
  * Abstract base class for reading Serbian eID cards
@@ -287,13 +286,13 @@ public abstract class SerbianEidCard {
         public String parentGivenName;
         public String sex;
         public String placeOfBirth;
-        public String communityOfBirth;
+        public String municipalityOfBirth;
         public String stateOfBirth;
         public String dateOfBirth;
 
         // Residence data
         public String state;
-        public String community;
+        public String municipality;
         public String place;
         public String street;
         public String houseNumber;
@@ -325,8 +324,8 @@ public abstract class SerbianEidCard {
             sb.append("  Personal No: ").append(personalNumber).append("\n");
             sb.append("  Sex: ").append(sex).append("\n");
             sb.append("  Born: ").append(dateOfBirth).append(", ").append(placeOfBirth);
-            if (communityOfBirth != null && !communityOfBirth.isEmpty()) {
-                sb.append(", ").append(communityOfBirth);
+            if (municipalityOfBirth != null && !municipalityOfBirth.isEmpty()) {
+                sb.append(", ").append(municipalityOfBirth);
             }
             if (stateOfBirth != null && !stateOfBirth.isEmpty()) {
                 sb.append(", ").append(stateOfBirth);
@@ -348,7 +347,7 @@ public abstract class SerbianEidCard {
                 sb.append(", apt ").append(apartmentNumber);
             }
             sb.append("\n");
-            sb.append("  ").append(place).append(", ").append(community).append(", ").append(state).append("\n");
+            sb.append("  ").append(place).append(", ").append(municipality).append(", ").append(state).append("\n");
             if (addressDate != null && !addressDate.isEmpty()) {
                 sb.append("  Address date: ").append(addressDate).append("\n");
             }
