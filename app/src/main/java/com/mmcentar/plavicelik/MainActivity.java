@@ -83,7 +83,7 @@ public class MainActivity extends AppCompatActivity {
     private volatile int lastCardStatus = SCError.READER_NO_CARD;
     private boolean showTechnicalDetails = false; // Track menu checkbox state
     private SerbianEidCard.EidInfo currentEidInfo = null; // Store current eID data for PDF export
-    private BillingManager billingManager; // In-app purchase manager
+    private boolean isTestMode = false; // Track if we're in test mode
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -95,14 +95,32 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         // Initialize Activity Result Launcher for PDF creation
+        // NOTE: On Xiaomi devices, you may see an error in logcat:
+        // "ActivityThread: fail in deliverResultsIfNeeded java.lang.NullPointerException"
+        // This is a MIUI framework bug in their ActivityThread implementation.
+        // The exception is caught internally by MIUI and doesn't affect functionality.
+        // The file picker works correctly and PDFs are saved successfully.
         createDocumentLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
-                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    android.net.Uri uri = result.getData().getData();
-                    if (uri != null) {
-                        handlePdfSaveResult(uri);
-                        performPdfExport(uri);
+                // Add null safety checks for robustness
+                if (result == null) {
+                    Log.w(TAG, "Activity result is null, skipping");
+                    return;
+                }
+
+                if (result.getResultCode() == RESULT_OK) {
+                    Intent data = result.getData();
+                    if (data != null) {
+                        android.net.Uri uri = data.getData();
+                        if (uri != null) {
+                            handlePdfSaveResult(uri);
+                            performPdfExport(uri);
+                        } else {
+                            Log.w(TAG, "URI is null in activity result");
+                        }
+                    } else {
+                        Log.w(TAG, "Result data is null");
                     }
                 }
             }
@@ -150,8 +168,6 @@ public class MainActivity extends AppCompatActivity {
         cardPollingExecutor = Executors.newSingleThreadScheduledExecutor();
         mainHandler = new Handler(Looper.getMainLooper());
 
-        // Initialize billing
-        initializeBilling();
 
         // Initialize USB
         mMyDev = new HardwareInterface(HWType.eUSB, this.getApplicationContext());
@@ -289,6 +305,18 @@ public class MainActivity extends AppCompatActivity {
                 if (status == 0) {
                     Log.d(TAG, "Reader initialized successfully");
                     isReaderOpen.set(true);
+
+                    // Exit test mode if we're in it (real reader takes precedence)
+                    if (isTestMode) {
+                        Log.d(TAG, "Real card reader connected - exiting test mode");
+                        isTestMode = false;
+                        currentEidInfo = null;
+
+                        // Hide Exit Test Mode FAB
+                        if (cardStatusListener instanceof FirstFragment) {
+                            ((FirstFragment) cardStatusListener).hideExitTestModeFab();
+                        }
+                    }
 
                     if (cardStatusListener != null) {
                         cardStatusListener.onReaderConnected();
@@ -637,6 +665,183 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    public boolean isReaderConnected() {
+        return isReaderOpen.get();
+    }
+
+    public boolean isInTestMode() {
+        return isTestMode;
+    }
+
+    public void enterTestMode() {
+        Log.d(TAG, "Entering test mode");
+
+        isTestMode = true;
+
+        // Load sample eID data from YAML file
+        SerbianEidCard.EidInfo testEidInfo = loadSampleEidData();
+        if (testEidInfo == null) {
+            Log.e(TAG, "Failed to load sample data");
+            Snackbar.make(binding.getRoot(), "Failed to load test data", Snackbar.LENGTH_SHORT).show();
+            isTestMode = false;
+            return;
+        }
+
+        currentEidInfo = testEidInfo;
+
+        // Notify listener with test data
+        mainHandler.post(() -> {
+            if (cardStatusListener != null) {
+                // Hide card reader info with slide animation
+                if (cardStatusListener instanceof FirstFragment) {
+                    ((FirstFragment) cardStatusListener).hideReaderInfo();
+                }
+
+                cardStatusListener.onStatusChanged(getString(R.string.status_test_mode));
+                cardStatusListener.onAtrRead("");
+                cardStatusListener.onEidDataRead(testEidInfo);
+
+                // Show Exit Test Mode FAB
+                if (cardStatusListener instanceof FirstFragment) {
+                    ((FirstFragment) cardStatusListener).showExitTestModeFab();
+                }
+            }
+        });
+    }
+
+    private SerbianEidCard.EidInfo loadSampleEidData() {
+        try {
+            // Read YAML file from raw resources
+            java.io.InputStream yamlStream = getResources().openRawResource(R.raw.sample_person);
+            java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(yamlStream));
+
+            SerbianEidCard.EidInfo eidInfo = new SerbianEidCard.EidInfo();
+            String line;
+            String currentSection = "";
+
+            while ((line = reader.readLine()) != null) {
+                line = line.trim();
+
+                // Skip comments and empty lines
+                if (line.startsWith("#") || line.isEmpty()) {
+                    continue;
+                }
+
+                // Detect sections
+                if (line.equals("personal:")) {
+                    currentSection = "personal";
+                    continue;
+                } else if (line.equals("residence:")) {
+                    currentSection = "residence";
+                    continue;
+                } else if (line.equals("document:")) {
+                    currentSection = "document";
+                    continue;
+                }
+
+                // Parse key-value pairs
+                if (line.contains(":")) {
+                    String[] parts = line.split(":", 2);
+                    if (parts.length == 2) {
+                        String key = parts[0].trim();
+                        String value = parts[1].trim().replace("\"", "");
+
+                        // Parse based on section and key
+                        switch (currentSection) {
+                            case "personal":
+                                switch (key) {
+                                    case "surname": eidInfo.surname = value; break;
+                                    case "given_name": eidInfo.givenName = value; break;
+                                    case "parent_given_name": eidInfo.parentGivenName = value; break;
+                                    case "personal_number": eidInfo.personalNumber = value; break;
+                                    case "sex": eidInfo.sex = value; break;
+                                    case "date_of_birth": eidInfo.dateOfBirth = value; break;
+                                    case "place_of_birth": eidInfo.placeOfBirth = value; break;
+                                    case "municipality_of_birth": eidInfo.municipalityOfBirth = value; break;
+                                    case "state_of_birth": eidInfo.stateOfBirth = value; break;
+                                }
+                                break;
+                            case "residence":
+                                switch (key) {
+                                    case "state": eidInfo.state = value; break;
+                                    case "municipality": eidInfo.municipality = value; break;
+                                    case "place": eidInfo.place = value; break;
+                                    case "street": eidInfo.street = value; break;
+                                    case "house_number": eidInfo.houseNumber = value; break;
+                                    case "house_letter": eidInfo.houseLetter = value; break;
+                                    case "entrance": eidInfo.entrance = value; break;
+                                    case "floor": eidInfo.floor = value; break;
+                                    case "apartment_number": eidInfo.apartmentNumber = value; break;
+                                    case "address_date": eidInfo.addressDate = value; break;
+                                }
+                                break;
+                            case "document":
+                                switch (key) {
+                                    case "document_reg_no": eidInfo.documentRegNo = value; break;
+                                    case "issuing_date": eidInfo.issuingDate = value; break;
+                                    case "expiry_date": eidInfo.expiryDate = value; break;
+                                    case "issuing_authority": eidInfo.issuingAuthority = value; break;
+                                }
+                                break;
+                        }
+                    }
+                }
+            }
+            reader.close();
+
+            // Load photo from JPG file
+            try {
+                java.io.InputStream photoStream = getResources().openRawResource(R.raw.sample_photo);
+                android.graphics.Bitmap photoBitmap = android.graphics.BitmapFactory.decodeStream(photoStream);
+                eidInfo.photo = photoBitmap;
+                photoStream.close();
+
+                // Also convert to JPEG bytes for PDF export
+                java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                photoBitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, baos);
+                eidInfo.photoJpegBytes = baos.toByteArray();
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to load sample photo: " + e.getMessage());
+            }
+
+            return eidInfo;
+
+        } catch (Exception e) {
+            Log.e(TAG, "Error loading sample data: " + e.getMessage(), e);
+            return null;
+        }
+    }
+
+    public void exitTestMode() {
+        Log.d(TAG, "Exiting test mode");
+
+        isTestMode = false;
+        currentEidInfo = null;
+
+        // Notify listener to reset UI
+        mainHandler.post(() -> {
+            if (cardStatusListener != null) {
+                // First, animate cards out
+                cardStatusListener.onCardRemoved();
+                cardStatusListener.onStatusChanged(getString(R.string.status_waiting_reader));
+            }
+
+            // Hide Exit Test Mode FAB immediately
+            if (cardStatusListener instanceof FirstFragment) {
+                ((FirstFragment) cardStatusListener).hideExitTestModeFab();
+            }
+
+            // Wait for card removal animations to complete (500ms) before showing card reader info
+            if (!isReaderOpen.get() && cardStatusListener instanceof FirstFragment) {
+                mainHandler.postDelayed(() -> {
+                    if (cardStatusListener instanceof FirstFragment) {
+                        ((FirstFragment) cardStatusListener).showReaderInfo();
+                    }
+                }, 500); // Wait for card out animations to complete
+            }
+        });
+    }
+
     private void notifyStatus(String status) {
         mainHandler.post(() -> {
             if (cardStatusListener != null) {
@@ -653,47 +858,9 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void initializeBilling() {
-        billingManager = new BillingManager(this);
-        billingManager.setBillingListener(new BillingManager.BillingListener() {
-            @Override
-            public void onBillingReady() {
-                Log.d(TAG, "Billing is ready");
-            }
-
-            @Override
-            public void onPurchaseStatusChanged(boolean isPurchased) {
-                Log.d(TAG, "Purchase status changed: " + isPurchased);
-            }
-
-            @Override
-            public void onPurchaseSuccess() {
-                Snackbar.make(binding.getRoot(), R.string.iap_purchase_success, Snackbar.LENGTH_LONG).show();
-            }
-
-            @Override
-            public void onPurchaseFailed(String message) {
-                Snackbar.make(binding.getRoot(), R.string.iap_purchase_failed, Snackbar.LENGTH_LONG).show();
-                Log.e(TAG, "Purchase failed: " + message);
-            }
-
-            @Override
-            public void onPurchaseCancelled() {
-                Snackbar.make(binding.getRoot(), R.string.iap_purchase_cancelled, Snackbar.LENGTH_SHORT).show();
-            }
-        });
-        billingManager.startConnection();
-    }
-
     public void exportPdf() {
         if (currentEidInfo == null) {
             Snackbar.make(binding.getRoot(), R.string.error_no_eid_data, Snackbar.LENGTH_SHORT).show();
-            return;
-        }
-
-        // Check if PDF export is purchased
-        if (!billingManager.isPdfExportPurchased()) {
-            showPurchaseDialog();
             return;
         }
 
@@ -701,20 +868,6 @@ public class MainActivity extends AppCompatActivity {
         startPdfExport();
     }
 
-    private void showPurchaseDialog() {
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle(R.string.iap_pdf_export_title)
-            .setMessage(R.string.iap_pdf_export_description)
-            .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                if (billingManager.isBillingReady()) {
-                    billingManager.launchPurchaseFlow();
-                } else {
-                    Snackbar.make(binding.getRoot(), R.string.iap_not_available, Snackbar.LENGTH_LONG).show();
-                }
-            })
-            .setNegativeButton(android.R.string.cancel, null)
-            .show();
-    }
 
     private void startPdfExport() {
 
@@ -817,7 +970,6 @@ public class MainActivity extends AppCompatActivity {
                             Snackbar.make(binding.getRoot(), "No PDF viewer found", Snackbar.LENGTH_SHORT).show();
                         }
                     });
-                    snackbar.setAnchorView(null); // Don't anchor to FAB - appear at bottom
                     snackbar.show();
                 } else {
                     Snackbar.make(binding.getRoot(), R.string.error_pdf_export, Snackbar.LENGTH_LONG).show();
@@ -863,11 +1015,6 @@ public class MainActivity extends AppCompatActivity {
         }
         if (executorService != null) {
             executorService.shutdownNow();
-        }
-
-        // End billing connection
-        if (billingManager != null) {
-            billingManager.endConnection();
         }
     }
 
@@ -931,8 +1078,15 @@ public class MainActivity extends AppCompatActivity {
             // Mark item as checked
             item.setChecked(true);
 
-            // Recreate activity to apply new language
-            recreate();
+            // Restart activity to apply new language
+            // Use manual restart instead of recreate() to avoid MIUI crash on Xiaomi devices
+            // CLEAR_TASK ensures the activity is fully recreated with new configuration
+            // NO_ANIMATION prevents the navigation swipe animation during restart
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            startActivity(intent);
+            finish();
+            overridePendingTransition(0, 0); // Disable activity transition animations
             return true;
         } else if (id == R.id.action_licenses) {
             showLicensesDialog();
@@ -1029,5 +1183,7 @@ public class MainActivity extends AppCompatActivity {
                 || super.onSupportNavigateUp();
     }
 }
+
+
 
 

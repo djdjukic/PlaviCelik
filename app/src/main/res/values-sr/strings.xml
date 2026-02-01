@@ -4,6 +4,7 @@
     <string name="action_about">O aplikaciji</string>
     <string name="action_show_technical">Prikaži tehničke detalje</string>
     <string name="action_language">Jezik</string>
+    <string name="action_exit_test_mode">Izađi iz test režima</string>
 
     <!-- About dialog -->
     <string name="about_title">O aplikaciji Plavi Čelik</string>
@@ -32,12 +33,16 @@
     <string name="status_reader_disconnected">Čitač kartica isključen</string>
     <string name="status_reading_eid">Čitanje podataka sa lične karte…</string>
     <string name="status_not_serbian_eid">Kartica uspešno pročitana (nije srpska lična karta)</string>
+    <string name="status_test_mode">Test režim - Probni podaci</string>
 
     <!-- Card Reader Info -->
     <string name="reader_info_title">Potreban čitač pametnih kartica</string>
     <string name="reader_info_message">Ova aplikacija čita elektronske lične karte izdate u Republici Srbiji.\n\nZa korišćenje aplikacije neophodan je USB čitač pametnih (smart) kartica.\n\nPodržani su čitači sa čipom marke Alcor Micro.</string>
     <string name="reader_info_link">Više informacija na našem sajtu</string>
     <string name="reader_info_url">https://mmcentar.com/plavi-celik</string>
+    <string name="test_mode_button">Uđi u test režim</string>
+    <string name="test_mode_info">Koristite test režim da isprobate aplikaciju sa probnim podacima (bez čitača)</string>
+    <string name="test_mode_exited">Test režim napušten</string>
 
     <!-- ATR Display -->
     <string name="atr_label">ATR:</string>

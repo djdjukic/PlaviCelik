@@ -3,6 +3,7 @@
     <string name="action_about">About</string>
     <string name="action_show_technical">Show technical details</string>
     <string name="action_language">Language</string>
+    <string name="action_exit_test_mode">Exit Test Mode</string>
 
     <!-- About dialog -->
     <string name="about_title">About Plavi Čelik</string>
@@ -31,12 +32,16 @@
     <string name="status_reader_disconnected">Card reader disconnected</string>
     <string name="status_reading_eid">Reading eID data…</string>
     <string name="status_not_serbian_eid">Card read successfully (not a Serbian eID)</string>
+    <string name="status_test_mode">Test Mode - Sample Data</string>
 
     <!-- Card Reader Info -->
     <string name="reader_info_title">Card Reader Required</string>
     <string name="reader_info_message">Plavi Čelik reads electronic ID cards issued by the Serbian Ministry of Interior.\n\nTo use this app, you need a USB smart card reader.\n\nSupported: Alcor Micro card readers</string>
     <string name="reader_info_link">See more info on our website</string>
     <string name="reader_info_url">https://mmcentar.com/plavi-celik</string>
+    <string name="test_mode_button">Enter Test Mode</string>
+    <string name="test_mode_info">Use test mode to explore the app with sample data (no card reader required)</string>
+    <string name="test_mode_exited">Test mode exited</string>
 
     <!-- ATR Display -->
     <string name="atr_label">ATR:</string>
@@ -57,7 +62,7 @@
     <string name="save_pdf">Save PDF</string>
 
     <!-- Fragment labels -->
-    <string name="first_fragment_label">Plavi Čelik - Serbian ID card reader</string>
+    <string name="first_fragment_label">Plavi Čelik - Serbian eID reader</string>
 
     <!-- Card sections -->
     <string name="section_personal">PERSONAL</string>
@@ -113,7 +118,7 @@
 
     <!-- Sample data (for design-time preview only) -->
     <string name="sample_status" translatable="false">✅ ID card read successfully</string>
-    <string name="sample_atr" translatable="false">ATR: 3B DF 96 00 80 31 FE 45 00 31 B9 64 04 1F C0 0A 31 C0 73 9E 01 0B 83 00 90 00</string>
+    <string name="sample_atr" translatable="false">ATR: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00</string>
     <string name="sample_personal" translatable="false">Surname: Bobanović\nGiven Name: Boban\nParent\'s Name: Žika\n\nJMBG: 1234567890123\nSex: M\nDate of Birth: 01.01.1960\nPlace of Birth: Bobanovci, Serbia</string>
     <string name="sample_residence" translatable="false">Street and No: Bobanovačka bb\nApartment: 1\nPlace: Bobanovci\nMunicipality: Bobanovci\nCountry: SRB</string>
     <string name="sample_document" translatable="false">Document No: 123456789\nIssued: 01.01.2020\nExpires: 01.01.2030\nIssuing Authority: SUP Bobanovci</string>

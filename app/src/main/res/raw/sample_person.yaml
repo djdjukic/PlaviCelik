@@ -1,0 +1,30 @@
+# Sample eID data for test mode
+
+personal:
+  surname: Bobanović
+  given_name: Boban
+  parent_given_name: Dragutin
+  personal_number: "1234567890123"
+  sex: M
+  date_of_birth: 01.01.1960
+  place_of_birth: Beograd
+  municipality_of_birth: Savski Venac
+  state_of_birth: Republika Srbija
+
+residence:
+  state: Srbija
+  municipality: Vračar
+  place: Beograd
+  street: Bulevar Kralja Aleksandra
+  house_number: "123"
+  house_letter: ""
+  entrance: ""
+  floor: ""
+  apartment_number: "45"
+  address_date: 01.01.2020
+
+document:
+  document_reg_no: "123456789"
+  issuing_date: 01.01.2020
+  expiry_date: 01.01.2030
+  issuing_authority: SUP Beograd

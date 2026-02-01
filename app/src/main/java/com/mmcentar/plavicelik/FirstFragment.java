@@ -44,16 +44,30 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
         // FAB is initially disabled until card is read
         binding.fab.setEnabled(false);
 
+        // Set up Exit Test Mode FAB click listener
+        binding.fabExitTestMode.setOnClickListener(v -> {
+            if (mainActivity != null) {
+                mainActivity.exitTestMode();
+            }
+        });
+
         // Handle window insets for FAB positioning (since we don't use fitsSystemWindows)
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, windowInsets) -> {
             androidx.core.graphics.Insets insets = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
 
-            // Update FAB bottom margin to account for navigation bar
+            // Update main FAB bottom margin to account for navigation bar
             android.view.ViewGroup.MarginLayoutParams fabParams =
                 (android.view.ViewGroup.MarginLayoutParams) binding.fab.getLayoutParams();
             fabParams.bottomMargin = insets.bottom + (int) (16 * getResources().getDisplayMetrics().density);
             fabParams.rightMargin = insets.right + (int) (16 * getResources().getDisplayMetrics().density);
             binding.fab.setLayoutParams(fabParams);
+
+            // Update Exit Test Mode FAB bottom margin to account for navigation bar
+            android.view.ViewGroup.MarginLayoutParams exitFabParams =
+                (android.view.ViewGroup.MarginLayoutParams) binding.fabExitTestMode.getLayoutParams();
+            exitFabParams.bottomMargin = insets.bottom + (int) (16 * getResources().getDisplayMetrics().density);
+            exitFabParams.leftMargin = insets.left + (int) (16 * getResources().getDisplayMetrics().density);
+            binding.fabExitTestMode.setLayoutParams(exitFabParams);
 
             return windowInsets;
         });
@@ -66,11 +80,59 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
             intent.setData(android.net.Uri.parse(url));
             startActivity(intent);
         });
+
+        // Set up test mode button
+        binding.buttonTestMode.setOnClickListener(v -> {
+            if (mainActivity != null) {
+                mainActivity.enterTestMode();
+            }
+        });
     }
 
     public void setShowTechnicalDetails(boolean show) {
         showTechnicalDetails = show;
         updateTechnicalDetailsVisibility();
+    }
+
+    public void showReaderInfo() {
+        if (binding != null) {
+            binding.cardReaderInfo.setVisibility(View.VISIBLE);
+            // Slide in from top
+            binding.cardReaderInfo.setTranslationY(-binding.cardReaderInfo.getHeight());
+            binding.cardReaderInfo.animate()
+                .translationY(0)
+                .setDuration(300)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start();
+        }
+    }
+
+    public void hideReaderInfo() {
+        if (binding != null && binding.cardReaderInfo.getVisibility() == View.VISIBLE) {
+            // Slide out to top
+            binding.cardReaderInfo.animate()
+                .translationY(-binding.cardReaderInfo.getHeight())
+                .setDuration(300)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withEndAction(() -> {
+                    if (binding != null) {
+                        binding.cardReaderInfo.setVisibility(View.GONE);
+                    }
+                })
+                .start();
+        }
+    }
+
+    public void showExitTestModeFab() {
+        if (binding != null) {
+            binding.fabExitTestMode.setVisibility(View.VISIBLE);
+        }
+    }
+
+    public void hideExitTestModeFab() {
+        if (binding != null) {
+            binding.fabExitTestMode.setVisibility(View.GONE);
+        }
     }
 
     private void updateTechnicalDetailsVisibility() {
@@ -104,6 +166,14 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
         if (binding != null) {
             binding.textViewStatus.setText(R.string.status_reader_connected);
             binding.cardReaderInfo.setVisibility(View.GONE);
+
+            // Clear any test mode data that might be displayed
+            binding.fab.setEnabled(false);
+            hideAllCards();
+            binding.imageViewPhoto.setVisibility(View.GONE);
+            binding.imageViewPhoto.setImageBitmap(null);
+            binding.cardSettings.setVisibility(View.GONE);
+            binding.textViewAtr.setText(R.string.atr_none);
         }
     }
 
@@ -111,11 +181,18 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
     public void onReaderDisconnected() {
         if (binding != null) {
             binding.textViewStatus.setText(R.string.status_waiting_reader);
-            binding.cardReaderInfo.setVisibility(View.VISIBLE);
+            binding.fab.setEnabled(false);
             hideAllCards();
             binding.imageViewPhoto.setVisibility(View.GONE);
             binding.imageViewPhoto.setImageBitmap(null);
-            Snackbar.make(binding.getRoot(), R.string.status_reader_disconnected, Snackbar.LENGTH_LONG).show();
+
+            // Show card reader info with slide-in animation
+            showReaderInfo();
+
+            // Anchor snackbar to main FAB
+            Snackbar snackbar = Snackbar.make(binding.getRoot(), R.string.status_reader_disconnected, Snackbar.LENGTH_LONG);
+            snackbar.setAnchorView(binding.fab);
+            snackbar.show();
         }
     }
 
@@ -131,6 +208,7 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
     public void onCardRemoved() {
         if (binding != null) {
             binding.textViewStatus.setText(R.string.status_insert_card);
+            binding.fab.setEnabled(false);
 
             // Animate cards out with reverse staggered timing (document first, personal last)
             animateCardOut(binding.cardDocument, 0);
@@ -144,7 +222,6 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
                     binding.imageViewPhoto.setImageBitmap(null);
                     binding.cardSettings.setVisibility(View.GONE);
                     binding.textViewAtr.setText(R.string.atr_none);
-                    binding.fab.setEnabled(false);
                 }
             }, 500);  // Wait for all animations to complete
 
@@ -158,7 +235,8 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
     @Override
     public void onAtrRead(String atr) {
         if (binding != null) {
-            binding.textViewStatus.setText(R.string.status_atr_success);
+            if (!mainActivity.isInTestMode())
+                binding.textViewStatus.setText(R.string.status_atr_success);
             binding.textViewAtr.setText("ATR: " + formatAtr(atr));
             // Apply visibility based on menu checkbox state
             updateTechnicalDetailsVisibility();
@@ -168,7 +246,8 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
     @Override
     public void onEidDataRead(SerbianEidCard.EidInfo eidInfo) {
         if (binding != null && eidInfo != null) {
-            binding.textViewStatus.setText(R.string.success_eid_read);
+            if (!mainActivity.isInTestMode())
+                binding.textViewStatus.setText(R.string.success_eid_read);
 
             // Enable FAB now that we have eID data
             binding.fab.setEnabled(true);
@@ -261,10 +340,19 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
                     getString(R.string.field_issuing_authority) + " " + eidInfo.issuingAuthority;
             binding.textViewDocument.setText(docText);
 
+            // Check if card reader info is visible and animating out
+            // If so, delay card animations until after it's hidden
+            long baseDelay = 0;
+            if (binding.cardReaderInfo.getVisibility() == View.VISIBLE) {
+                // Card reader info is sliding out (300ms animation)
+                // Add extra delay to wait for it to finish and layout to reflow
+                baseDelay = 350; // 300ms animation + 50ms buffer for layout reflow
+            }
+
             // Show cards with staggered slide-in animation
-            animateCardIn(binding.cardPersonal, 0);
-            animateCardIn(binding.cardResidence, 150);
-            animateCardIn(binding.cardDocument, 300);
+            animateCardIn(binding.cardPersonal, baseDelay + 0);
+            animateCardIn(binding.cardResidence, baseDelay + 150);
+            animateCardIn(binding.cardDocument, baseDelay + 300);
         }
     }
 
@@ -309,7 +397,9 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
     public void onError(String message) {
         if (binding != null) {
             binding.textViewStatus.setText(message);
-            Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
+            Snackbar snackbar = Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG);
+            snackbar.setAnchorView(binding.fab);
+            snackbar.show();
         }
     }
 
@@ -326,9 +416,6 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
         binding.cardResidence.setVisibility(View.GONE);
         binding.cardSettings.setVisibility(View.GONE);
         binding.textViewAtr.setText(R.string.atr_none);
-
-        // Disable FAB when there's no data
-        binding.fab.setEnabled(false);
     }
 
     private String formatAtr(String atr) {
