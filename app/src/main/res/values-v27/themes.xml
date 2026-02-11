@@ -1,0 +1,18 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Theme for API 27+ with edge-to-edge support -->
+    <style name="Theme.PlaviCelik.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <!-- Enable edge-to-edge for API 28+ -->
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="p">shortEdges</item>
+        <!-- Make status bar transparent so app bar color shows through -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <!-- Make navigation bar transparent for edge-to-edge -->
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- Use dark icons in light mode (toolbar is navy blue but status bar is transparent) -->
+        <!-- This will be overridden in values-night for dark mode -->
+        <item name="android:windowLightStatusBar">false</item>
+        <!-- Ensure navigation bar uses light icons (dark background) -->
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+    </style>
+</resources>

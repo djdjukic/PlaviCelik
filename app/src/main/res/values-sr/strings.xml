@@ -46,6 +46,7 @@
 
     <!-- ATR Display -->
     <string name="atr_label">ATR:</string>
+    <string name="atr_format">ATR: %s</string>
     <string name="atr_none">Nema ATR podataka</string>
     <string name="aid_label">AID:</string>
     <string name="aid_none">Nema AID podataka</string>

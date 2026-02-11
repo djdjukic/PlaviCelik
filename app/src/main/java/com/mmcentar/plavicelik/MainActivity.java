@@ -47,6 +47,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String TAG = "Alcor-7816";
     private static final String ACTION_USB_PERMISSION = "com.alcorlink.smartcard.USB_PERMISSION";
     private static final long CARD_POLL_INTERVAL_MS = 500;
+    @Deprecated // Legacy code - no longer needed with SAF (Storage Access Framework)
     private static final int REQUEST_STORAGE_PERMISSION = 100;
 
     // Activity Result Launcher for creating PDF documents
@@ -85,6 +86,7 @@ public class MainActivity extends AppCompatActivity {
     private SerbianEidCard.EidInfo currentEidInfo = null; // Store current eID data for PDF export
     private boolean isTestMode = false; // Track if we're in test mode
 
+
     @Override
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(LocaleHelper.applyLanguage(newBase));
@@ -93,6 +95,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
 
         // Initialize Activity Result Launcher for PDF creation
         // NOTE: On Xiaomi devices, you may see an error in logcat:
@@ -130,31 +133,55 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
         setSupportActionBar(binding.toolbar);
 
-        // Handle edge-to-edge display - extend toolbar into status bar, handle FAB for nav bar
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, windowInsets) -> {
-            androidx.core.graphics.Insets insets = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+        // Handle edge-to-edge display differently based on Android version
+        // API 27+: Transparent status bar, toolbar extends into status bar area
+        // API 21-26: Solid navy status bar, toolbar sits below it (no padding needed)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
+            // API 27+: Edge-to-edge with transparent status bar
 
-            // Add top padding to toolbar for status bar (extends navy blue into status bar)
-            binding.toolbar.setPadding(
-                binding.toolbar.getPaddingLeft(),
-                insets.top,
-                binding.toolbar.getPaddingRight(),
-                binding.toolbar.getPaddingBottom()
-            );
+            // Explicitly set status bar appearance (helps with MIUI and other custom Android skins)
+            // Use WindowInsetsControllerCompat for better compatibility
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+            androidx.core.view.WindowInsetsControllerCompat windowInsetsController =
+                androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
 
-            // Adjust toolbar height to accommodate status bar padding
-            android.view.ViewGroup.LayoutParams toolbarParams = binding.toolbar.getLayoutParams();
-            int actionBarSize = 0;
-            android.util.TypedValue tv = new android.util.TypedValue();
-            if (getTheme().resolveAttribute(android.R.attr.actionBarSize, tv, true)) {
-                actionBarSize = android.util.TypedValue.complexToDimensionPixelSize(tv.data, getResources().getDisplayMetrics());
-            }
-            toolbarParams.height = actionBarSize + insets.top;
-            binding.toolbar.setLayoutParams(toolbarParams);
+            // Always use light icons (white) on dark navy toolbar background
+            windowInsetsController.setAppearanceLightStatusBars(false);
+            windowInsetsController.setAppearanceLightNavigationBars(false);
 
-            // Don't consume insets - let them pass through to fragments for FAB positioning
-            return windowInsets;
-        });
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, windowInsets) -> {
+                androidx.core.graphics.Insets insets = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+
+                // Add padding to toolbar for status bar (top) and navigation bar (right in landscape)
+                // This prevents the overflow menu (three dots) from being cut off under nav bar
+                binding.toolbar.setPadding(
+                    insets.left,   // Left padding for nav bar on left in landscape
+                    insets.top,    // Top padding for status bar
+                    insets.right,  // Right padding for nav bar on right in landscape
+                    binding.toolbar.getPaddingBottom()
+                );
+
+                // Adjust toolbar height to accommodate status bar padding
+                android.view.ViewGroup.LayoutParams toolbarParams = binding.toolbar.getLayoutParams();
+                int actionBarSize = 0;
+                android.util.TypedValue tv = new android.util.TypedValue();
+                if (getTheme().resolveAttribute(android.R.attr.actionBarSize, tv, true)) {
+                    actionBarSize = android.util.TypedValue.complexToDimensionPixelSize(tv.data, getResources().getDisplayMetrics());
+                }
+                toolbarParams.height = actionBarSize + insets.top;
+                binding.toolbar.setLayoutParams(toolbarParams);
+
+                // Don't consume insets - let them pass through to fragments for FAB positioning
+                return windowInsets;
+            });
+        } else {
+            // API 21-26: Solid status bar, standard toolbar height, only handle nav bar insets
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, windowInsets) -> {
+                // Only pass through insets to fragments for FAB positioning with nav bar
+                // Don't modify toolbar since status bar is solid and toolbar sits below it
+                return windowInsets;
+            });
+        }
 
         // Setup navigation after the view is fully laid out (FragmentContainerView requirement)
         binding.getRoot().post(() -> {
@@ -189,12 +216,22 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+
         // Check if reader is not yet initialized but permission might have been granted
         if (!isReaderOpen.get()) {
             Log.d(TAG, "onResume: Reader not open, checking for device");
             findAndRequestPermission();
         }
     }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        Log.d(TAG, "Configuration changed (orientation/screen size) - Activity NOT recreated");
+        // Activity is not recreated, so card reader state and data are preserved automatically
+        // No need to save/restore state or re-read the card
+    }
+
 
     private void handleUsbIntent(Intent intent) {
         String action = intent.getAction();
@@ -244,6 +281,22 @@ public class MainActivity extends AppCompatActivity {
         }
 
         return false;
+    }
+
+    /**
+     * Detect if the device is a Xiaomi device (MIUI/HyperOS)
+     * Xiaomi devices have a bug in ActivityImpl.onResume() that interferes with recreate()
+     */
+    private boolean isXiaomiDevice() {
+        String manufacturer = android.os.Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT);
+        String brand = android.os.Build.BRAND.toLowerCase(java.util.Locale.ROOT);
+
+        // Check for Xiaomi, Redmi, POCO, and Black Shark (all Xiaomi sub-brands)
+        return manufacturer.contains("xiaomi") ||
+               brand.contains("xiaomi") ||
+               brand.contains("redmi") ||
+               brand.contains("poco") ||
+               brand.contains("blackshark");
     }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
@@ -386,7 +439,12 @@ public class MainActivity extends AppCompatActivity {
                         if (cardStatusListener != null) {
                             cardStatusListener.onCardInserted();
                         }
-                        readAtrAsync();
+                        // Only auto-read if we don't already have card data (e.g., after orientation change)
+                        if (currentEidInfo == null) {
+                            readAtrAsync();
+                        } else {
+                            Log.d(TAG, "Skipping auto-read - card data already available from saved state");
+                        }
                     });
                 } else {
                     // No card present
@@ -445,8 +503,11 @@ public class MainActivity extends AppCompatActivity {
                         cardStatusListener.onCardInserted();
                     }
 
-                    // Automatically read ATR
-                    readAtrAsync();
+                    // Automatically read ATR only if we don't have card data
+                    // (Data persists in memory since Activity is not recreated on config changes)
+                    if (currentEidInfo == null) {
+                        readAtrAsync();
+                    }
                 }
             } else if (newStatus == SCError.READER_NO_CARD) {
                 // Card removed
@@ -665,9 +726,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    public boolean isReaderConnected() {
-        return isReaderOpen.get();
-    }
 
     public boolean isInTestMode() {
         return isTestMode;
@@ -728,15 +786,19 @@ public class MainActivity extends AppCompatActivity {
                 }
 
                 // Detect sections
-                if (line.equals("personal:")) {
-                    currentSection = "personal";
-                    continue;
-                } else if (line.equals("residence:")) {
-                    currentSection = "residence";
-                    continue;
-                } else if (line.equals("document:")) {
-                    currentSection = "document";
-                    continue;
+                switch (line) {
+                    case "personal:" -> {
+                        currentSection = "personal";
+                        continue;
+                    }
+                    case "residence:" -> {
+                        currentSection = "residence";
+                        continue;
+                    }
+                    case "document:" -> {
+                        currentSection = "document";
+                        continue;
+                    }
                 }
 
                 // Parse key-value pairs
@@ -978,6 +1040,7 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    @Deprecated // Legacy code - no longer needed with SAF (Storage Access Framework)
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -1079,14 +1142,21 @@ public class MainActivity extends AppCompatActivity {
             item.setChecked(true);
 
             // Restart activity to apply new language
-            // Use manual restart instead of recreate() to avoid MIUI crash on Xiaomi devices
-            // CLEAR_TASK ensures the activity is fully recreated with new configuration
-            // NO_ANIMATION prevents the navigation swipe animation during restart
-            Intent intent = new Intent(this, MainActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
-            startActivity(intent);
-            finish();
-            overridePendingTransition(0, 0); // Disable activity transition animations
+            // Strategy: Use recreate() for most devices (recommended Android approach)
+            // Exception: Use Intent-based restart for Xiaomi devices (MIUI/HyperOS)
+            // Xiaomi HyperOS 2 has a bug in ActivityImpl.onResume() during handleRelaunchActivityLocally
+            // that causes ClassCastException and interferes with window state (white status bar)
+            if (isXiaomiDevice()) {
+                Log.d(TAG, "Xiaomi device detected - using Intent-based restart for language change");
+                Intent intent = new Intent(this, MainActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                startActivity(intent);
+                finish();
+                overridePendingTransition(0, 0);
+            } else {
+                Log.d(TAG, "Using recreate() for language change");
+                new Handler(Looper.getMainLooper()).post(this::recreate);
+            }
             return true;
         } else if (id == R.id.action_licenses) {
             showLicensesDialog();

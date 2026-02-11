@@ -44,16 +44,17 @@ public abstract class SerbianEidCard {
         UNKNOWN
     }
 
-    // Gemalto MultiApp ID (newer cards, after Aug 2014)
+    // Gemalto (2014+ cards)
+    // multiple variants
+
     // 3B FF 94 00 00 81 31 80 43 80 31 80 65 B0 85 02 01 F3 12 0F FF 82 90 00 79
-    private static final byte[] GEMALTO_ATR = {
+    private static final byte[] GEMALTO_ATR_1 = {
         (byte) 0x3B, (byte) 0xFF, (byte) 0x94, (byte) 0x00, (byte) 0x00, (byte) 0x81, (byte) 0x31,
         (byte) 0x80, (byte) 0x43, (byte) 0x80, (byte) 0x31, (byte) 0x80, (byte) 0x65, (byte) 0xB0,
         (byte) 0x85, (byte) 0x02, (byte) 0x01, (byte) 0xF3, (byte) 0x12, (byte) 0x0F, (byte) 0xFF,
         (byte) 0x82, (byte) 0x90, (byte) 0x00, (byte) 0x79
     };
 
-    // Newer Gemalto ATR observed in some cards
     // 3B 9E 96 80 31 FE 45 53 43 45 20 38 2E 30 2D 43 31 56 30 0D 0A 6F
     private static final byte[] GEMALTO_ATR_2 = {
         (byte) 0x3B, (byte) 0x9E, (byte) 0x96, (byte) 0x80, (byte) 0x31, (byte) 0xFE, (byte) 0x45,
@@ -62,13 +63,50 @@ public abstract class SerbianEidCard {
         (byte) 0x6F
     };
 
-    // Apollo v2.43 (older cards, before Aug 2014)
+    // 3B F9 96 00 00 80 31 FE 45 53 43 45 37 20 47 43 4E 33 5E
+    private static final byte[] GEMALTO_ATR_3 = {
+        (byte) 0x3B, (byte) 0xF9, (byte) 0x96, (byte) 0x00, (byte) 0x00, (byte) 0x80, (byte) 0x31,
+        (byte) 0xFE, (byte) 0x45, (byte) 0x53, (byte) 0x43, (byte) 0x45, (byte) 0x37, (byte) 0x20,
+        (byte) 0x47, (byte) 0x43, (byte) 0x4E, (byte) 0x33, (byte) 0x5E
+    };
+
+    // 3B 9D 13 81 31 60 37 80 31 C0 69 4D 54 43 4F 53 73 02 02 04 40
+    private static final byte[] GEMALTO_ATR_4 = {
+        (byte) 0x3B, (byte) 0x9D, (byte) 0x13, (byte) 0x81, (byte) 0x31, (byte) 0x60, (byte) 0x37,
+        (byte) 0x80, (byte) 0x31, (byte) 0xC0, (byte) 0x69, (byte) 0x4D, (byte) 0x54, (byte) 0x43,
+        (byte) 0x4F, (byte) 0x53, (byte) 0x73, (byte) 0x02, (byte) 0x02, (byte) 0x04, (byte) 0x40
+    };
+
+    // 3B 9E 96 80 31 FE 45 53 43 45 20 38 2E 30 2D 43 32 56 30 0D 0A 6C
+    private static final byte[] GEMALTO_ATR_5 = {
+        (byte) 0x3B, (byte) 0x9E, (byte) 0x96, (byte) 0x80, (byte) 0x31, (byte) 0xFE, (byte) 0x45,
+        (byte) 0x53, (byte) 0x43, (byte) 0x45, (byte) 0x20, (byte) 0x38, (byte) 0x2E, (byte) 0x30,
+        (byte) 0x2D, (byte) 0x43, (byte) 0x32, (byte) 0x56, (byte) 0x30, (byte) 0x0D, (byte) 0x0A,
+        (byte) 0x6C
+    };
+
+    // 3B F9 96 00 00 80 31 FE 45 53 43 45 37 20 20 00 20 20 07
+    private static final byte[] GEMALTO_ATR_6 = {
+        (byte) 0x3B, (byte) 0xF9, (byte) 0x96, (byte) 0x00, (byte) 0x00, (byte) 0x80, (byte) 0x31,
+        (byte) 0xFE, (byte) 0x45, (byte) 0x53, (byte) 0x43, (byte) 0x45, (byte) 0x37, (byte) 0x20,
+        (byte) 0x20, (byte) 0x00, (byte) 0x20, (byte) 0x20, (byte) 0x07
+    };
+
+    // 3B F9 96 00 00 80 31 FE 45 53 43 45 37 20 47 4E 33 5E
+    private static final byte[] GEMALTO_ATR_7 = {
+        (byte) 0x3B, (byte) 0xF9, (byte) 0x96, (byte) 0x00, (byte) 0x00, (byte) 0x80, (byte) 0x31,
+        (byte) 0xFE, (byte) 0x45, (byte) 0x53, (byte) 0x43, (byte) 0x45, (byte) 0x37, (byte) 0x20,
+        (byte) 0x47, (byte) 0x4E, (byte) 0x33, (byte) 0x5E
+    };
+
+    // Apollo (pre-2014 cards)
     // 3B B9 18 00 81 31 FE 9E 80 73 FF 61 40 83 00 00 00 DF
     private static final byte[] APOLLO_ATR = {
-        (byte) 0x3B, (byte) 0xB9, (byte) 0x18, (byte) 0x00, (byte) 0x81, (byte) 0x31, (byte) 0xFE,
-        (byte) 0x9E, (byte) 0x80, (byte) 0x73, (byte) 0xFF, (byte) 0x61, (byte) 0x40, (byte) 0x83,
-        (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0xDF
+            (byte) 0x3B, (byte) 0xB9, (byte) 0x18, (byte) 0x00, (byte) 0x81, (byte) 0x31, (byte) 0xFE,
+            (byte) 0x9E, (byte) 0x80, (byte) 0x73, (byte) 0xFF, (byte) 0x61, (byte) 0x40, (byte) 0x83,
+            (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0xDF
     };
+
 
     /**
      * Factory method to create the appropriate card instance based on ATR
@@ -132,19 +170,17 @@ public abstract class SerbianEidCard {
     }
 
     /**
-     * Detect card type from ATR
+     * Detect card type from ATR - exact matching only
      */
     public static CardType detectCardType(byte[] atr) {
-        Log.d(TAG, "Detecting card type from ATR:");
-        Log.d(TAG, "Current card: " + Arrays.toString(atr));
-        Log.d(TAG, "Known Gemalto ATR: " + Arrays.toString(GEMALTO_ATR));
-        Log.d(TAG, "Known Gemalto ATR 2: " + Arrays.toString(GEMALTO_ATR_2));
-        Log.d(TAG, "Known Apollo ATR: " + Arrays.toString(APOLLO_ATR));
-        if (Arrays.equals(atr, GEMALTO_ATR) || Arrays.equals(atr, GEMALTO_ATR_2)) {
-            return CardType.GEMALTO;
-        } else if (Arrays.equals(atr, APOLLO_ATR)) {
-            return CardType.APOLLO;
-        }
+        if (Arrays.equals(atr, GEMALTO_ATR_1)) return CardType.GEMALTO;
+        if (Arrays.equals(atr, GEMALTO_ATR_2)) return CardType.GEMALTO;
+        if (Arrays.equals(atr, GEMALTO_ATR_3)) return CardType.GEMALTO;
+        if (Arrays.equals(atr, GEMALTO_ATR_4)) return CardType.GEMALTO;
+        if (Arrays.equals(atr, GEMALTO_ATR_5)) return CardType.GEMALTO;
+        if (Arrays.equals(atr, GEMALTO_ATR_6)) return CardType.GEMALTO;
+        if (Arrays.equals(atr, GEMALTO_ATR_7)) return CardType.GEMALTO;
+        if (Arrays.equals(atr, APOLLO_ATR)) return CardType.APOLLO;
         return CardType.UNKNOWN;
     }
 

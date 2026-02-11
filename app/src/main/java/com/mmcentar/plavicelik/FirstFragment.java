@@ -55,19 +55,38 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, windowInsets) -> {
             androidx.core.graphics.Insets insets = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
 
+            int marginDp16 = (int) (16 * getResources().getDisplayMetrics().density);
+
             // Update main FAB bottom margin to account for navigation bar
             android.view.ViewGroup.MarginLayoutParams fabParams =
                 (android.view.ViewGroup.MarginLayoutParams) binding.fab.getLayoutParams();
-            fabParams.bottomMargin = insets.bottom + (int) (16 * getResources().getDisplayMetrics().density);
-            fabParams.rightMargin = insets.right + (int) (16 * getResources().getDisplayMetrics().density);
+            fabParams.bottomMargin = insets.bottom + marginDp16;
+            fabParams.rightMargin = insets.right + marginDp16;
             binding.fab.setLayoutParams(fabParams);
 
             // Update Exit Test Mode FAB bottom margin to account for navigation bar
             android.view.ViewGroup.MarginLayoutParams exitFabParams =
                 (android.view.ViewGroup.MarginLayoutParams) binding.fabExitTestMode.getLayoutParams();
-            exitFabParams.bottomMargin = insets.bottom + (int) (16 * getResources().getDisplayMetrics().density);
-            exitFabParams.leftMargin = insets.left + (int) (16 * getResources().getDisplayMetrics().density);
+            exitFabParams.bottomMargin = insets.bottom + marginDp16;
+            exitFabParams.leftMargin = insets.left + marginDp16;
             binding.fabExitTestMode.setLayoutParams(exitFabParams);
+
+            // Apply padding to ScrollView after FAB has been laid out and measured
+            // This ensures we get the correct FAB height for bottom padding calculation
+            binding.fab.post(() -> {
+                if (binding != null) {
+                    int fabHeight = binding.fab.getHeight();
+
+                    // Apply padding to ScrollView to prevent content from going under navigation bar
+                    // This is especially important in landscape mode where nav bar can be on the side
+                    binding.scrollView.setPadding(
+                        insets.left,  // Left padding for nav bar in landscape (left side)
+                        binding.scrollView.getPaddingTop(),  // Keep existing top padding
+                        insets.right, // Right padding for nav bar in landscape (right side)
+                        insets.bottom + fabHeight + marginDp16 // Add extra space for FAB + margin
+                    );
+                }
+            });
 
             return windowInsets;
         });
@@ -101,7 +120,7 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
             binding.cardReaderInfo.setTranslationY(-binding.cardReaderInfo.getHeight());
             binding.cardReaderInfo.animate()
                 .translationY(0)
-                .setDuration(300)
+                .setDuration(200)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator())
                 .start();
         }
@@ -112,7 +131,7 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
             // Slide out to top
             binding.cardReaderInfo.animate()
                 .translationY(-binding.cardReaderInfo.getHeight())
-                .setDuration(300)
+                .setDuration(200)
                 .setInterpolator(new android.view.animation.AccelerateInterpolator())
                 .withEndAction(() -> {
                     if (binding != null) {
@@ -200,7 +219,6 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
     public void onCardInserted() {
         if (binding != null) {
             binding.textViewStatus.setText(R.string.status_card_inserted);
-//            Snackbar.make(binding.getRoot(), R.string.status_card_inserted, Snackbar.LENGTH_SHORT).show();
         }
     }
 
@@ -212,8 +230,8 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
 
             // Animate cards out with reverse staggered timing (document first, personal last)
             animateCardOut(binding.cardDocument, 0);
-            animateCardOut(binding.cardResidence, 100);
-            animateCardOut(binding.cardPersonal, 200);
+            animateCardOut(binding.cardResidence, 0);
+            animateCardOut(binding.cardPersonal, 0);
 
             // Hide photo after animation completes
             binding.getRoot().postDelayed(() -> {
@@ -224,11 +242,6 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
                     binding.textViewAtr.setText(R.string.atr_none);
                 }
             }, 500);  // Wait for all animations to complete
-
-            // Anchor Snackbar to FAB so it appears above it without pushing it
-            Snackbar snackbar = Snackbar.make(binding.getRoot(), R.string.status_card_removed, Snackbar.LENGTH_SHORT);
-            snackbar.setAnchorView(binding.fab);
-            snackbar.show();
         }
     }
 
@@ -237,7 +250,7 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
         if (binding != null) {
             if (!mainActivity.isInTestMode())
                 binding.textViewStatus.setText(R.string.status_atr_success);
-            binding.textViewAtr.setText("ATR: " + formatAtr(atr));
+            binding.textViewAtr.setText(getString(R.string.atr_format, formatAtr(atr)));
             // Apply visibility based on menu checkbox state
             updateTechnicalDetailsVisibility();
         }
@@ -344,15 +357,18 @@ public class FirstFragment extends Fragment implements MainActivity.CardStatusLi
             // If so, delay card animations until after it's hidden
             long baseDelay = 0;
             if (binding.cardReaderInfo.getVisibility() == View.VISIBLE) {
-                // Card reader info is sliding out (300ms animation)
+                // Card reader info is sliding out (200ms animation)
                 // Add extra delay to wait for it to finish and layout to reflow
-                baseDelay = 350; // 300ms animation + 50ms buffer for layout reflow
+                baseDelay = 250; // 200ms animation + 50ms buffer for layout reflow
             }
 
-            // Show cards with staggered slide-in animation
-            animateCardIn(binding.cardPersonal, baseDelay + 0);
-            animateCardIn(binding.cardResidence, baseDelay + 150);
-            animateCardIn(binding.cardDocument, baseDelay + 300);
+            // Scroll to top first so user sees the content area where cards will appear
+            binding.scrollView.scrollTo(0, 0);
+
+            // Show cards with staggered slide-in animation after scrolling
+            animateCardIn(binding.cardPersonal, baseDelay);
+            animateCardIn(binding.cardResidence, baseDelay);
+            animateCardIn(binding.cardDocument, baseDelay);
         }
     }
 

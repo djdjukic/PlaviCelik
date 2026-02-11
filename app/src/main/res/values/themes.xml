@@ -19,12 +19,12 @@
     <style name="Theme.PlaviCelik.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <!-- Enable edge-to-edge for API 36+ -->
-        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="p">shortEdges</item>
-        <!-- Make status bar transparent so app bar color shows through -->
-        <item name="android:statusBarColor" tools:targetApi="l">@android:color/transparent</item>
-        <!-- Make navigation bar transparent for edge-to-edge -->
-        <item name="android:navigationBarColor" tools:targetApi="l">@android:color/transparent</item>
+        <!-- For API 21-26: Use solid navy color for status bar (edge-to-edge not fully supported) -->
+        <item name="android:statusBarColor" tools:targetApi="l">@color/navy_700</item>
+        <!-- Navigation bar color -->
+        <item name="android:navigationBarColor" tools:targetApi="l">@android:color/black</item>
+        <!-- Use light status bar icons on dark navy background -->
+        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
     </style>
 
     <style name="Theme.PlaviCelik.AppBarOverlay" parent="ThemeOverlay.Material3.Dark.ActionBar" />
