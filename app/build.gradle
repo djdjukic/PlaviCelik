@@ -55,6 +55,16 @@ android {
             signingConfig = signingConfigs.release
         }
     }
+    bundle {
+        language {
+            // Disable language splits so all string resources are included in the base APK.
+            // Without this, Play Store strips non-device-language resources (e.g. values-sr/)
+            // from the delivered APK, making in-app language switching impossible since the
+            // alternative language strings simply don't exist on the device.
+            enableSplit = false
+        }
+    }
+
     buildFeatures {
         viewBinding = true
         buildConfig = true

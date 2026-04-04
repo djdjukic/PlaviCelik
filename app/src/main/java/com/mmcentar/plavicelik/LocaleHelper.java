@@ -17,11 +17,16 @@ public class LocaleHelper {
     public static final String LANGUAGE_SERBIAN = "sr";
 
     /**
-     * Set and persist language preference
+     * Set and persist language preference.
+     * Must use commit() (synchronous) since this is called from a background thread -
+     * apply() would silently discard the write if the process dies before the async flush completes.
+     * commit() also lets the caller verify the write succeeded before triggering recreate().
+     *
+     * @return true if successfully saved, false otherwise
      */
-    public static void setLanguage(Context context, String languageCode) {
+    public static boolean setLanguage(Context context, String languageCode) {
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putString(KEY_LANGUAGE, languageCode).apply();
+        return prefs.edit().putString(KEY_LANGUAGE, languageCode).commit();
     }
 
     /**

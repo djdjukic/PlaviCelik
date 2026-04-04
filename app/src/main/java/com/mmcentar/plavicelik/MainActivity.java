@@ -227,9 +227,13 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        Log.d(TAG, "Configuration changed (orientation/screen size) - Activity NOT recreated");
-        // Activity is not recreated, so card reader state and data are preserved automatically
-        // No need to save/restore state or re-read the card
+        Log.d(TAG, "Configuration changed - Activity NOT recreated");
+        // Activity is not recreated, so card reader state and data are preserved automatically.
+        // This handles orientation, screen size, AND locale changes.
+        // No need to save/restore state or re-read the card.
+
+        // Refresh the UI to apply new locale strings
+        invalidateOptionsMenu(); // Refresh menu items with new language
     }
 
 
@@ -1135,17 +1139,24 @@ public class MainActivity extends AppCompatActivity {
                 languageCode = LocaleHelper.LANGUAGE_SYSTEM;
             }
 
-            // Save language preference
-            LocaleHelper.setLanguage(this, languageCode);
+            // Save language preference and recreate the Activity to apply it.
+            // commit() is used instead of apply() so we can verify the write succeeded
+            // before calling recreate(), and to avoid any potential race between an async
+            // write and the Activity teardown (apply() only guarantees in-memory update
+            // immediately; the disk flush is deferred).
+            boolean saved = LocaleHelper.setLanguage(this, languageCode);
+            if (!saved) {
+                Log.w(TAG, "Failed to save language preference");
+                return true;
+            }
 
             // Mark item as checked
             item.setChecked(true);
 
-            // Restart activity to apply new language
-            // Strategy: Use recreate() for most devices (recommended Android approach)
-            // Exception: Use Intent-based restart for Xiaomi devices (MIUI/HyperOS)
-            // Xiaomi HyperOS 2 has a bug in ActivityImpl.onResume() during handleRelaunchActivityLocally
-            // that causes ClassCastException and interferes with window state (white status bar)
+            // Xiaomi HyperOS 2 has a bug in ActivityImpl.onResume() during
+            // handleRelaunchActivityLocally that causes a ClassCastException and leaves
+            // the status bar white. Use an Intent-based restart to avoid this.
+            // All other devices use the standard recreate() approach.
             if (isXiaomiDevice()) {
                 Log.d(TAG, "Xiaomi device detected - using Intent-based restart for language change");
                 Intent intent = new Intent(this, MainActivity.class);
@@ -1154,8 +1165,8 @@ public class MainActivity extends AppCompatActivity {
                 finish();
                 overridePendingTransition(0, 0);
             } else {
-                Log.d(TAG, "Using recreate() for language change");
-                new Handler(Looper.getMainLooper()).post(this::recreate);
+                Log.d(TAG, "Applying language change via recreate()");
+                recreate();
             }
             return true;
         } else if (id == R.id.action_licenses) {

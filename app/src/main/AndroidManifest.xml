@@ -23,7 +23,7 @@
             android:name="com.mmcentar.plavicelik.MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|locale|layoutDirection"
             android:theme="@style/Theme.PlaviCelik.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
