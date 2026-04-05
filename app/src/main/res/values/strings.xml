@@ -124,6 +124,10 @@
     <string name="sample_residence" translatable="false">Street and No: Bobanovačka bb\nApartment: 1\nPlace: Bobanovci\nMunicipality: Bobanovci\nCountry: SRB</string>
     <string name="sample_document" translatable="false">Document No: 123456789\nIssued: 01.01.2020\nExpires: 01.01.2030\nIssuing Authority: SUP Bobanovci</string>
 
+    <!-- In-app update -->
+    <string name="update_downloaded">An update has been downloaded. Restart to apply it.</string>
+    <string name="update_restart">Restart</string>
+
     <!-- PDF Export -->
     <string name="pdf_open_button_label">Open</string>
     <string name="pdf_filename_prefix" translatable="false">LK</string>

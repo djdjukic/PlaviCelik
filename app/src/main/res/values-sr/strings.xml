@@ -125,6 +125,10 @@
     <string name="sample_residence" translatable="false">Ulica i broj: Bobanovačka bb\nStan: 1\nMesto: Beograd\nOpština: Bobanovci\nDržava: SRB</string>
     <string name="sample_document" translatable="false">Broj dokumenta: 123456789\nDatum izdavanja: 01.01.2020\nVaži do: 01.01.2030\nIzdato od: SUP Bobanovci</string>
 
+    <!-- In-app update -->
+    <string name="update_downloaded">Ažuriranje je preuzeto. Restartujte aplikaciju.</string>
+    <string name="update_restart">Restartuj</string>
+
     <!-- PDF Export -->
     <string name="pdf_open_button_label">Otvori</string>
     <string name="pdf_filename_prefix" translatable="false">LK</string>

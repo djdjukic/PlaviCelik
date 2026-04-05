@@ -26,6 +26,13 @@ import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.play.core.appupdate.AppUpdateManager;
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
+import com.google.android.play.core.appupdate.AppUpdateOptions;
+import com.google.android.play.core.install.InstallStateUpdatedListener;
+import com.google.android.play.core.install.model.AppUpdateType;
+import com.google.android.play.core.install.model.InstallStatus;
+import com.google.android.play.core.install.model.UpdateAvailability;
 import com.mmcentar.plavicelik.databinding.ActivityMainBinding;
 
 import java.util.concurrent.ExecutorService;
@@ -47,8 +54,6 @@ public class MainActivity extends AppCompatActivity {
     private static final String TAG = "Alcor-7816";
     private static final String ACTION_USB_PERMISSION = "com.alcorlink.smartcard.USB_PERMISSION";
     private static final long CARD_POLL_INTERVAL_MS = 500;
-    @Deprecated // Legacy code - no longer needed with SAF (Storage Access Framework)
-    private static final int REQUEST_STORAGE_PERMISSION = 100;
 
     // Activity Result Launcher for creating PDF documents
     private ActivityResultLauncher<Intent> createDocumentLauncher;
@@ -85,6 +90,15 @@ public class MainActivity extends AppCompatActivity {
     private boolean showTechnicalDetails = false; // Track menu checkbox state
     private SerbianEidCard.EidInfo currentEidInfo = null; // Store current eID data for PDF export
     private boolean isTestMode = false; // Track if we're in test mode
+
+    // In-app update
+    private AppUpdateManager appUpdateManager;
+    private ActivityResultLauncher<androidx.activity.result.IntentSenderRequest> updateLauncher;
+    private final InstallStateUpdatedListener installStateUpdatedListener = state -> {
+        if (state.installStatus() == InstallStatus.DOWNLOADED) {
+            showUpdateReadySnackbar();
+        }
+    };
 
 
     @Override
@@ -125,6 +139,18 @@ public class MainActivity extends AppCompatActivity {
                     } else {
                         Log.w(TAG, "Result data is null");
                     }
+                }
+            }
+        );
+
+        // Initialize in-app update components
+        appUpdateManager = AppUpdateManagerFactory.create(this);
+        appUpdateManager.registerListener(installStateUpdatedListener);
+        updateLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartIntentSenderForResult(),
+            result -> {
+                if (result.getResultCode() != RESULT_OK) {
+                    Log.w(TAG, "In-app update flow cancelled or failed, result code: " + result.getResultCode());
                 }
             }
         );
@@ -205,6 +231,9 @@ public class MainActivity extends AppCompatActivity {
 
         // Check for USB device
         handleUsbIntent(getIntent());
+
+        // Check for available app updates (flexible flow)
+        checkForFlexibleUpdate();
     }
 
     @Override
@@ -221,6 +250,16 @@ public class MainActivity extends AppCompatActivity {
         if (!isReaderOpen.get()) {
             Log.d(TAG, "onResume: Reader not open, checking for device");
             findAndRequestPermission();
+        }
+
+        // If a flexible update was downloaded while the app was in the background,
+        // prompt the user to complete the installation.
+        if (appUpdateManager != null) {
+            appUpdateManager.getAppUpdateInfo().addOnSuccessListener(appUpdateInfo -> {
+                if (appUpdateInfo.installStatus() == InstallStatus.DOWNLOADED) {
+                    showUpdateReadySnackbar();
+                }
+            });
         }
     }
 
@@ -731,6 +770,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean isInTestMode() {
         return isTestMode;
     }
@@ -1044,26 +1084,17 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    @Deprecated // Legacy code - no longer needed with SAF (Storage Access Framework)
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-
-        // Not needed anymore with SAF, but keep for compatibility
-        if (requestCode == REQUEST_STORAGE_PERMISSION) {
-            if (grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                exportPdf();
-            } else {
-                Snackbar.make(binding.getRoot(), R.string.error_storage_permission, Snackbar.LENGTH_LONG).show();
-            }
-        }
-    }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
 
         Log.d(TAG, "Activity destroying, cleaning up resources");
+
+        // Unregister in-app update listener
+        if (appUpdateManager != null) {
+            appUpdateManager.unregisterListener(installStateUpdatedListener);
+        }
 
         // Unregister receiver
         try {
@@ -1255,6 +1286,34 @@ public class MainActivity extends AppCompatActivity {
             Log.e(TAG, "Failed to read license file", e);
             android.widget.Toast.makeText(this, "Failed to load license", android.widget.Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void checkForFlexibleUpdate() {
+        if (appUpdateManager == null) return;
+        appUpdateManager.getAppUpdateInfo().addOnSuccessListener(appUpdateInfo -> {
+            if (appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
+                    && appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
+                try {
+                    appUpdateManager.startUpdateFlowForResult(
+                        appUpdateInfo,
+                        updateLauncher,
+                        AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build()
+                    );
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to start flexible update flow: " + e.getMessage());
+                }
+            }
+        }).addOnFailureListener(e -> Log.w(TAG, "Failed to get app update info: " + e.getMessage()));
+    }
+
+    private void showUpdateReadySnackbar() {
+        Snackbar.make(binding.getRoot(), R.string.update_downloaded, Snackbar.LENGTH_INDEFINITE)
+            .setAction(R.string.update_restart, v -> {
+                if (appUpdateManager != null) {
+                    appUpdateManager.completeUpdate();
+                }
+            })
+            .show();
     }
 
     @Override
