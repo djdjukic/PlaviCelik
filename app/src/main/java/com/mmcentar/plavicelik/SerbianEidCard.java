@@ -253,19 +253,62 @@ public abstract class SerbianEidCard {
     protected abstract byte[] readPhotoFile() throws Exception;
 
     /**
-     * Parse document data (implementation specific due to different tag numbers)
+     * Parse document data using base-relative offsets.
+     * Both Apollo and Gemalto share the same tag numbering scheme.
+     *   base+1 = doc reg no, +4 = issuing date, +5 = expiry date, +6 = issuing authority
      */
-    protected abstract void parseDocumentData(EidInfo info, Map<Integer, byte[]> data);
+    protected void parseDocumentData(EidInfo info, Map<Integer, byte[]> data) {
+        if (data.isEmpty()) return;
+        int base = baseTag(data);
+        Log.d(TAG, "Document file base tag: 0x" + Integer.toHexString(base));
+        info.documentRegNo    = getByOffset(data, base, 1);
+        info.issuingDate      = getByOffset(data, base, 4);
+        info.expiryDate       = getByOffset(data, base, 5);
+        info.issuingAuthority = getByOffset(data, base, 6);
+    }
 
     /**
-     * Parse personal data (implementation specific due to different tag numbers)
+     * Parse personal data using base-relative offsets.
+     *   base+0 = personal number, +1 = surname, +2 = given name, +3 = parent given name,
+     *   +4 = sex, +5 = place of birth, +6 = municipality of birth,
+     *   +7 = state of birth, +8 = date of birth
      */
-    protected abstract void parsePersonalData(EidInfo info, Map<Integer, byte[]> data);
+    protected void parsePersonalData(EidInfo info, Map<Integer, byte[]> data) {
+        if (data.isEmpty()) return;
+        int base = baseTag(data);
+        Log.d(TAG, "Personal file base tag: 0x" + Integer.toHexString(base));
+        info.personalNumber      = getByOffset(data, base, 0);
+        info.surname             = getByOffset(data, base, 1);
+        info.givenName           = getByOffset(data, base, 2);
+        info.parentGivenName     = getByOffset(data, base, 3);
+        info.sex                 = getByOffset(data, base, 4);
+        info.placeOfBirth        = getByOffset(data, base, 5);
+        info.municipalityOfBirth = getByOffset(data, base, 6);
+        info.stateOfBirth        = getByOffset(data, base, 7);
+        info.dateOfBirth         = getByOffset(data, base, 8);
+    }
 
     /**
-     * Parse residence data (implementation specific due to different tag numbers)
+     * Parse residence data using base-relative offsets.
+     *   base+0 = state, +1 = municipality, +2 = place, +3 = street, +4 = house number,
+     *   +5 = house letter, +6 = entrance, +7 = floor, +10 = apartment number,
+     *   +12 = address date
      */
-    protected abstract void parseResidenceData(EidInfo info, Map<Integer, byte[]> data);
+    protected void parseResidenceData(EidInfo info, Map<Integer, byte[]> data) {
+        if (data.isEmpty()) return;
+        int base = baseTag(data);
+        Log.d(TAG, "Residence file base tag: 0x" + Integer.toHexString(base));
+        info.state           = getByOffset(data, base, 0);
+        info.municipality    = getByOffset(data, base, 1);
+        info.place           = getByOffset(data, base, 2);
+        info.street          = getByOffset(data, base, 3);
+        info.houseNumber     = getByOffset(data, base, 4);
+        info.houseLetter     = getByOffset(data, base, 5);
+        info.entrance        = getByOffset(data, base, 6);
+        info.floor           = getByOffset(data, base, 7);
+        info.apartmentNumber = getByOffset(data, base, 10);
+        info.addressDate     = getByOffset(data, base, 12);
+    }
 
     /**
      * Parse TLV (Tag-Length-Value) encoded data
@@ -273,24 +316,80 @@ public abstract class SerbianEidCard {
      */
     protected Map<Integer, byte[]> parseTlv(byte[] bytes) {
         Map<Integer, byte[]> result = new HashMap<>();
+
+        // Log first 32 bytes as hex for diagnostics
+        if (bytes != null && bytes.length > 0) {
+            StringBuilder hexDump = new StringBuilder("parseTlv raw first bytes (" + bytes.length + " total): ");
+            for (int i = 0; i < Math.min(32, bytes.length); i++) {
+                hexDump.append(String.format("%02X ", bytes[i] & 0xFF));
+            }
+            Log.d(TAG, hexDump.toString());
+        } else {
+            Log.w(TAG, "parseTlv called with null or empty bytes");
+            return result;
+        }
+
         ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
 
         while (buffer.remaining() > 4) {
-            char tag = buffer.getChar();  // 16-bit tag
-            char length = buffer.getChar();  // 16-bit length
+            int posBeforeTag = buffer.position();
+            char tag = buffer.getChar();  // 16-bit tag (LE)
+            char length = buffer.getChar();  // 16-bit length (LE)
+
+            Log.d(TAG, String.format("  TLV entry at offset %d: tag=0x%04X (%d), length=%d",
+                    posBeforeTag, (int) tag, (int) tag, (int) length));
+
+            if (tag == 0) {
+                // Zero tag means we've hit zero-padding at the end of the file — stop parsing.
+                Log.d(TAG, "  tag=0 encountered, stopping parse (zero padding)");
+                break;
+            }
 
             if (length > buffer.remaining()) {
-                Log.w(TAG, "Invalid TLV length: " + (int)length + ", remaining: " + buffer.remaining());
+                Log.w(TAG, "Invalid TLV length: " + (int) length + ", remaining: " + buffer.remaining()
+                        + " — stopping parse. Check if tags are big-endian on this card.");
                 break;
             }
 
             byte[] value = new byte[(int) length];
             buffer.get(value);
+
+            // Log value as string and hex for short values
+            if (length <= 32) {
+                String asString = new String(value, java.nio.charset.StandardCharsets.UTF_8).trim();
+                StringBuilder valHex = new StringBuilder();
+                for (byte b : value) valHex.append(String.format("%02X ", b & 0xFF));
+                Log.d(TAG, "    value (str): \"" + asString + "\"  hex: " + valHex);
+            }
+
             result.put((int) tag, value);
         }
 
         Log.d(TAG, "Parsed " + result.size() + " TLV entries");
+        //noinspection ConstantValue
+        if (result.isEmpty() && bytes.length > 0) {
+            Log.w(TAG, "parseTlv returned 0 entries despite " + bytes.length
+                    + " bytes of data — the TLV format may not match (wrong endianness or unexpected structure)");
+        }
         return result;
+    }
+
+    /**
+     * Returns the smallest non-zero tag key present in the map, which serves as the
+     * base from which all field offsets are calculated.
+     * Tag 0 is skipped — it only appears from zero-padded trailing bytes in fixed-size files.
+     */
+    protected int baseTag(Map<Integer, byte[]> data) {
+        int base = Integer.MAX_VALUE;
+        for (int key : data.keySet()) {
+            if (key != 0 && key < base) base = key;
+        }
+        return base;
+    }
+
+    /** Look up a value by (base + offset). */
+    protected String getByOffset(Map<Integer, byte[]> data, int base, int offset) {
+        return getString(data, base + offset);
     }
 
     /**

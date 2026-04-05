@@ -1,5 +1,6 @@
 package com.mmcentar.plavicelik;
 
+import android.annotation.SuppressLint;
 import android.util.Log;
 
 import java.util.HashMap;
@@ -10,37 +11,12 @@ import amlib.ccid.SCError;
 
 /**
  * Implementation for Apollo v2.43 cards (issued before Aug 2014)
- * These are the older Serbian eID cards
+ * These are the older Serbian eID cards.
+
+ * Tag parsing and field offsets are handled by the base class {@link SerbianEidCard},
+ * which both Apollo and Gemalto cards share.
  */
 public class ApolloEidCard extends SerbianEidCard {
-
-    // Apollo uses standard tag numbers
-    private static final int TAG_DOC_REG_NO = 101;
-    private static final int TAG_ISSUING_DATE = 102;
-    private static final int TAG_EXPIRY_DATE = 103;
-    private static final int TAG_ISSUING_AUTHORITY = 104;
-
-    private static final int TAG_PERSONAL_NUMBER = 201;
-    private static final int TAG_SURNAME = 202;
-    private static final int TAG_GIVEN_NAME = 203;
-    private static final int TAG_PARENT_GIVEN_NAME = 204;
-    private static final int TAG_SEX = 205;
-
-    private static final int TAG_PLACE_OF_BIRTH = 301;
-    private static final int TAG_MUNICIPALITY_OF_BIRTH = 302;
-    private static final int TAG_STATE_OF_BIRTH = 303;
-    private static final int TAG_DATE_OF_BIRTH = 305;
-
-    private static final int TAG_STATE = 401;
-    private static final int TAG_MUNICIPALITY = 402;
-    private static final int TAG_PLACE = 403;
-    private static final int TAG_STREET = 404;
-    private static final int TAG_HOUSE_NUMBER = 405;
-    private static final int TAG_HOUSE_LETTER = 406;
-    private static final int TAG_ENTRANCE = 407;
-    private static final int TAG_FLOOR = 408;
-    private static final int TAG_APARTMENT_NUMBER = 409;
-    private static final int TAG_ADDRESS_DATE = 410;
 
     public ApolloEidCard(Reader reader) {
         super(reader);
@@ -52,6 +28,8 @@ public class ApolloEidCard extends SerbianEidCard {
         Log.d(TAG, "Apollo card ready");
     }
 
+
+    @SuppressLint("DefaultLocale")
     @Override
     protected Map<Integer, byte[]> readFile(byte[] fileId) throws Exception {
         Log.d(TAG, "Reading Apollo file: " + String.format("%02X %02X", fileId[0], fileId[1]));
@@ -102,9 +80,19 @@ public class ApolloEidCard extends SerbianEidCard {
             return new HashMap<>();
         }
 
-        // Parse length from bytes 4-5 (BIG-ENDIAN for Apollo!)
+        // Parse length from bytes 4-5 (LITTLE-ENDIAN: byte[4]=low, byte[5]=high)
         int fileLength = ((response[5] & 0xFF) << 8) | (response[4] & 0xFF);
         Log.d(TAG, "File length from header: " + fileLength);
+
+        // Log raw header bytes to verify byte order assumption
+        StringBuilder headerHex = new StringBuilder("Raw 6-byte file header: ");
+        for (int i = 0; i < 6; i++) {
+            headerHex.append(String.format("%02X ", response[i] & 0xFF));
+        }
+        headerHex.append(String.format("=> BE-length(b4<<8|b5)=%d, LE-length(b5<<8|b4)=%d",
+                ((response[4] & 0xFF) << 8) | (response[5] & 0xFF),
+                ((response[5] & 0xFF) << 8) | (response[4] & 0xFF)));
+        Log.d(TAG, headerHex.toString());
 
         // Read file content starting at offset 6
         int offset = 6;
@@ -190,7 +178,7 @@ public class ApolloEidCard extends SerbianEidCard {
             return null;
         }
 
-        // Parse file length from header (big-endian at bytes 4-5)
+        // Parse file length from header (LITTLE-ENDIAN: byte[4]=low, byte[5]=high)
         int fileLength = ((response[5] & 0xFF) << 8) | (response[4] & 0xFF);
         Log.d(TAG, "Photo file length from header: " + fileLength);
 
@@ -271,39 +259,5 @@ public class ApolloEidCard extends SerbianEidCard {
         }
     }
 
-    @Override
-    protected void parseDocumentData(EidInfo info, Map<Integer, byte[]> data) {
-        info.documentRegNo = getString(data, TAG_DOC_REG_NO);
-        info.issuingDate = getString(data, TAG_ISSUING_DATE);
-        info.expiryDate = getString(data, TAG_EXPIRY_DATE);
-        info.issuingAuthority = getString(data, TAG_ISSUING_AUTHORITY);
-    }
-
-    @Override
-    protected void parsePersonalData(EidInfo info, Map<Integer, byte[]> data) {
-        info.personalNumber = getString(data, TAG_PERSONAL_NUMBER);
-        info.surname = getString(data, TAG_SURNAME);
-        info.givenName = getString(data, TAG_GIVEN_NAME);
-        info.parentGivenName = getString(data, TAG_PARENT_GIVEN_NAME);
-        info.sex = getString(data, TAG_SEX);
-        info.placeOfBirth = getString(data, TAG_PLACE_OF_BIRTH);
-        info.municipalityOfBirth = getString(data, TAG_MUNICIPALITY_OF_BIRTH);
-        info.stateOfBirth = getString(data, TAG_STATE_OF_BIRTH);
-        info.dateOfBirth = getString(data, TAG_DATE_OF_BIRTH);
-    }
-
-    @Override
-    protected void parseResidenceData(EidInfo info, Map<Integer, byte[]> data) {
-        info.state = getString(data, TAG_STATE);
-        info.municipality = getString(data, TAG_MUNICIPALITY);
-        info.place = getString(data, TAG_PLACE);
-        info.street = getString(data, TAG_STREET);
-        info.houseNumber = getString(data, TAG_HOUSE_NUMBER);
-        info.houseLetter = getString(data, TAG_HOUSE_LETTER);
-        info.entrance = getString(data, TAG_ENTRANCE);
-        info.floor = getString(data, TAG_FLOOR);
-        info.apartmentNumber = getString(data, TAG_APARTMENT_NUMBER);
-        info.addressDate = getString(data, TAG_ADDRESS_DATE);
-    }
 }
 

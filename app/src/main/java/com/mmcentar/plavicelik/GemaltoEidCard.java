@@ -9,7 +9,10 @@ import amlib.ccid.SCError;
 
 /**
  * Implementation for Gemalto MultiApp ID cards (issued after Aug 2014)
- * These cards require AID selection before reading data
+ * These cards require AID selection before reading data.
+
+ * Tag parsing and field offsets are handled by the base class {@link SerbianEidCard},
+ * which both Apollo and Gemalto cards share.
  */
 public class GemaltoEidCard extends SerbianEidCard {
 
@@ -19,33 +22,6 @@ public class GemaltoEidCard extends SerbianEidCard {
         (byte) 0xF3, (byte) 0x81, (byte) 0x00, (byte) 0x00, (byte) 0x02,
         (byte) 0x53, (byte) 0x45, (byte) 0x52, (byte) 0x49, (byte) 0x44, (byte) 0x01
     };
-
-    // Gemalto-specific tag numbers
-    private static final int TAG_DOC_REG_NO = 1546;
-    private static final int TAG_ISSUING_DATE = 1549;
-    private static final int TAG_EXPIRY_DATE = 1550;
-    private static final int TAG_ISSUING_AUTHORITY = 1551;
-
-    private static final int TAG_PERSONAL_NUMBER = 1558;
-    private static final int TAG_SURNAME = 1559;
-    private static final int TAG_GIVEN_NAME = 1560;
-    private static final int TAG_PARENT_GIVEN_NAME = 1561;
-    private static final int TAG_SEX = 1562;
-    private static final int TAG_PLACE_OF_BIRTH = 1563;
-    private static final int TAG_MUNICIPALITY_OF_BIRTH = 1564;
-    private static final int TAG_STATE_OF_BIRTH = 1565;
-    private static final int TAG_DATE_OF_BIRTH = 1566;
-
-    private static final int TAG_STATE = 1568;
-    private static final int TAG_MUNICIPALITY = 1569;
-    private static final int TAG_PLACE = 1570;
-    private static final int TAG_STREET = 1571;
-    private static final int TAG_HOUSE_NUMBER = 1572;
-    private static final int TAG_HOUSE_LETTER = 1573;
-    private static final int TAG_ENTRANCE = 1574;
-    private static final int TAG_FLOOR = 1575;
-    private static final int TAG_APARTMENT_NUMBER = 1578;
-    private static final int TAG_ADDRESS_DATE = 1580;
 
     public GemaltoEidCard(Reader reader) {
         super(reader);
@@ -204,6 +180,7 @@ public class GemaltoEidCard extends SerbianEidCard {
         int offset = 0;
         boolean firstRead = true;
         int remainingLength = fileLength;
+        int contentLength; // actual TLV content length, parsed from first read
 
         while (remainingLength > 0) {
             int toRead = Math.min(remainingLength, BLOCK_SIZE);
@@ -232,26 +209,31 @@ public class GemaltoEidCard extends SerbianEidCard {
             dataLen = responseLen[0] - 2;
 
             if (firstRead) {
-                // First read: parse actual content length from data
-                // Bytes 2-3 contain outer length (big-endian)
+                // Bytes 2-3 (LE) are the inner TLV content length — this is the true data size,
+                // not the padded file size reported by SELECT.
                 if (dataLen >= 4) {
-                    int actualLength = ((response[3] & 0xFF) << 8) | (response[2] & 0xFF);
-                    Log.d(TAG, "Actual content length from first read: " + actualLength);
+                    contentLength = ((response[3] & 0xFF) << 8) | (response[2] & 0xFF);
+                    Log.d(TAG, "Actual content length from first read: " + contentLength);
+                    // Adjust remainingLength to content only, so we stop before the padding
+                    remainingLength = contentLength;
                 }
 
                 // Skip first 4 bytes (outer tag+length wrapper for Gemalto)
                 int skip = 4;
                 if (dataLen > skip) {
-                    out.write(response, skip, dataLen - skip);
+                    int write = Math.min(dataLen - skip, remainingLength);
+                    out.write(response, skip, write);
+                    remainingLength -= write;
                 }
                 firstRead = false;
-            } else {
-                // Subsequent reads: write all data
-                out.write(response, 0, dataLen);
+                offset += dataLen;
+                continue;
             }
 
+            int write = Math.min(dataLen, remainingLength);
+            out.write(response, 0, write);
             offset += dataLen;
-            remainingLength -= dataLen;
+            remainingLength -= write;
         }
 
         byte[] fileContent = out.toByteArray();
@@ -409,40 +391,6 @@ public class GemaltoEidCard extends SerbianEidCard {
         }
     }
 
-    @Override
-    protected void parseDocumentData(EidInfo info, Map<Integer, byte[]> data) {
-
-        info.documentRegNo = getString(data, TAG_DOC_REG_NO);
-        info.issuingDate = getString(data, TAG_ISSUING_DATE);
-        info.expiryDate = getString(data, TAG_EXPIRY_DATE);
-        info.issuingAuthority = getString(data, TAG_ISSUING_AUTHORITY);
-    }
-
-    @Override
-    protected void parsePersonalData(EidInfo info, Map<Integer, byte[]> data) {
-        info.personalNumber = getString(data, TAG_PERSONAL_NUMBER);
-        info.surname = getString(data, TAG_SURNAME);
-        info.givenName = getString(data, TAG_GIVEN_NAME);
-        info.parentGivenName = getString(data, TAG_PARENT_GIVEN_NAME);
-        info.sex = getString(data, TAG_SEX);
-        info.placeOfBirth = getString(data, TAG_PLACE_OF_BIRTH);
-        info.municipalityOfBirth = getString(data, TAG_MUNICIPALITY_OF_BIRTH);
-        info.stateOfBirth = getString(data, TAG_STATE_OF_BIRTH);
-        info.dateOfBirth = getString(data, TAG_DATE_OF_BIRTH);
-    }
-
-    @Override
-    protected void parseResidenceData(EidInfo info, Map<Integer, byte[]> data) {
-        info.state = getString(data, TAG_STATE);
-        info.municipality = getString(data, TAG_MUNICIPALITY);
-        info.place = getString(data, TAG_PLACE);
-        info.street = getString(data, TAG_STREET);
-        info.houseNumber = getString(data, TAG_HOUSE_NUMBER);
-        info.houseLetter = getString(data, TAG_HOUSE_LETTER);
-        info.entrance = getString(data, TAG_ENTRANCE);
-        info.floor = getString(data, TAG_FLOOR);
-        info.apartmentNumber = getString(data, TAG_APARTMENT_NUMBER);
-        info.addressDate = getString(data, TAG_ADDRESS_DATE);
-    }
 }
+
 
