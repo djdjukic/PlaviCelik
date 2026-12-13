@@ -159,10 +159,14 @@ public abstract class SerbianEidCard {
      * Check if ATR string matches known Serbian eID cards
      */
     public static boolean isSerbianEidCard(String atrString) {
-        Log.d(TAG, "Checking if ATR string corresponds to Serbian eID card: " + atrString);
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "Checking if ATR string corresponds to Serbian eID card: " + atrString);
+        }
         try {
             byte[] atr = parseAtrString(atrString);
-            Log.d(TAG, "Parsed ATR bytes: " + Arrays.toString(atr));
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Parsed ATR bytes: " + Arrays.toString(atr));
+            }
             return isSerbianEidCard(atr);
         } catch (Exception e) {
             return false;
@@ -317,16 +321,18 @@ public abstract class SerbianEidCard {
     protected Map<Integer, byte[]> parseTlv(byte[] bytes) {
         Map<Integer, byte[]> result = new HashMap<>();
 
+        if (bytes == null || bytes.length == 0) {
+            Log.w(TAG, "parseTlv called with null or empty bytes");
+            return result;
+        }
+
         // Log first 32 bytes as hex for diagnostics
-        if (bytes != null && bytes.length > 0) {
+        if (BuildConfig.DEBUG) {
             StringBuilder hexDump = new StringBuilder("parseTlv raw first bytes (" + bytes.length + " total): ");
             for (int i = 0; i < Math.min(32, bytes.length); i++) {
                 hexDump.append(String.format("%02X ", bytes[i] & 0xFF));
             }
             Log.d(TAG, hexDump.toString());
-        } else {
-            Log.w(TAG, "parseTlv called with null or empty bytes");
-            return result;
         }
 
         ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
@@ -355,7 +361,7 @@ public abstract class SerbianEidCard {
             buffer.get(value);
 
             // Log value as string and hex for short values
-            if (length <= 32) {
+            if (BuildConfig.DEBUG && length <= 32) {
                 String asString = new String(value, java.nio.charset.StandardCharsets.UTF_8).trim();
                 StringBuilder valHex = new StringBuilder();
                 for (byte b : value) valHex.append(String.format("%02X ", b & 0xFF));

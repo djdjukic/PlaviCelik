@@ -269,16 +269,26 @@ public class PdfExporter {
                 outputStream.close();
                 document.close();
 
-                Log.d(TAG, "PDF created successfully at: " + uri.toString());
+                if (BuildConfig.DEBUG) {
+                    Log.d(TAG, "PDF created successfully at: " + uri.toString());
+                }
                 return true;
             } else {
-                Log.e(TAG, "Failed to open output stream for URI: " + uri);
+                if (BuildConfig.DEBUG) {
+                    Log.e(TAG, "Failed to open output stream for URI: " + uri);
+                } else {
+                    Log.e(TAG, "Failed to open PDF output stream");
+                }
                 document.close();
                 return false;
             }
 
         } catch (Exception e) {
-            Log.e(TAG, "Failed to create PDF", e);
+            if (BuildConfig.DEBUG) {
+                Log.e(TAG, "Failed to create PDF", e);
+            } else {
+                Log.e(TAG, "Failed to create PDF");
+            }
             return false;
         }
     }

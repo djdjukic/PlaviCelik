@@ -600,7 +600,9 @@ public class MainActivity extends AppCompatActivity {
 
                 if (status == SCError.READER_SUCCESSFUL) {
                     String atr = mReader.getAtrString();
-                    Log.d(TAG, "ATR: " + atr);
+                    if (BuildConfig.DEBUG) {
+                        Log.d(TAG, "ATR: " + atr);
+                    }
 
                     mainHandler.post(() -> {
                         if (cardStatusListener != null) {
@@ -629,7 +631,9 @@ public class MainActivity extends AppCompatActivity {
                         SerbianEidCard.EidInfo eidInfo = serbianEidCard.readEidInfo();
 
                         Log.d(TAG, "Successfully read eID data");
-                        Log.d(TAG, eidInfo.toString());
+                        if (BuildConfig.DEBUG) {
+                            Log.d(TAG, eidInfo.toString());
+                        }
 
                         mainHandler.post(() -> {
                             currentEidInfo = eidInfo; // Store for PDF export
@@ -993,14 +997,18 @@ public class MainActivity extends AppCompatActivity {
             android.content.SharedPreferences prefs = getSharedPreferences("PlaviCelik", MODE_PRIVATE);
             String lastDocumentId = prefs.getString("last_save_directory", null);
 
-            Log.d(TAG, "Last saved document ID from preferences: " + lastDocumentId);
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Last saved document ID from preferences: " + lastDocumentId);
+            }
 
             String documentIdToUse;
 
             if (lastDocumentId != null && !lastDocumentId.isEmpty()) {
                 // Use the saved directory if we have one
                 documentIdToUse = lastDocumentId;
-                Log.d(TAG, "Using saved directory: " + documentIdToUse);
+                if (BuildConfig.DEBUG) {
+                    Log.d(TAG, "Using saved directory: " + documentIdToUse);
+                }
             } else {
                 // Default to Documents folder (if it doesn't exist, Android will show parent directory)
                 documentIdToUse = "primary:Documents";
@@ -1013,7 +1021,9 @@ public class MainActivity extends AppCompatActivity {
                 documentIdToUse
             );
 
-            Log.d(TAG, "Setting EXTRA_INITIAL_URI to: " + initialUri);
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Setting EXTRA_INITIAL_URI to: " + initialUri);
+            }
 
             intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, initialUri);
         }
@@ -1027,7 +1037,9 @@ public class MainActivity extends AppCompatActivity {
             try {
                 // Get the document ID from the URI
                 String documentId = android.provider.DocumentsContract.getDocumentId(uri);
-                Log.d(TAG, "Full document ID: " + documentId);
+                if (BuildConfig.DEBUG) {
+                    Log.d(TAG, "Full document ID: " + documentId);
+                }
 
                 // Extract the parent path from the document ID
                 // Document ID format is typically "primary:Documents/filename.pdf"
@@ -1040,14 +1052,22 @@ public class MainActivity extends AppCompatActivity {
                     android.content.SharedPreferences prefs = getSharedPreferences("PlaviCelik", MODE_PRIVATE);
                     prefs.edit().putString("last_save_directory", parentDocumentId).apply();
 
-                    Log.d(TAG, "Saved parent directory: " + parentDocumentId);
+                    if (BuildConfig.DEBUG) {
+                        Log.d(TAG, "Saved parent directory: " + parentDocumentId);
+                    }
                 } else {
                     // No slash means it's in the root, save as-is
-                    Log.d(TAG, "No parent directory found in: " + documentId);
+                    if (BuildConfig.DEBUG) {
+                        Log.d(TAG, "No parent directory found in: " + documentId);
+                    }
                 }
             } catch (Exception e) {
                 // If we can't extract the directory, just skip saving it
-                Log.w(TAG, "Could not save last directory", e);
+                if (BuildConfig.DEBUG) {
+                    Log.w(TAG, "Could not save last directory", e);
+                } else {
+                    Log.w(TAG, "Could not save last directory");
+                }
             }
         }
     }

@@ -85,14 +85,16 @@ public class ApolloEidCard extends SerbianEidCard {
         Log.d(TAG, "File length from header: " + fileLength);
 
         // Log raw header bytes to verify byte order assumption
-        StringBuilder headerHex = new StringBuilder("Raw 6-byte file header: ");
-        for (int i = 0; i < 6; i++) {
-            headerHex.append(String.format("%02X ", response[i] & 0xFF));
+        if (BuildConfig.DEBUG) {
+            StringBuilder headerHex = new StringBuilder("Raw 6-byte file header: ");
+            for (int i = 0; i < 6; i++) {
+                headerHex.append(String.format("%02X ", response[i] & 0xFF));
+            }
+            headerHex.append(String.format("=> BE-length(b4<<8|b5)=%d, LE-length(b5<<8|b4)=%d",
+                    ((response[4] & 0xFF) << 8) | (response[5] & 0xFF),
+                    ((response[5] & 0xFF) << 8) | (response[4] & 0xFF)));
+            Log.d(TAG, headerHex.toString());
         }
-        headerHex.append(String.format("=> BE-length(b4<<8|b5)=%d, LE-length(b5<<8|b4)=%d",
-                ((response[4] & 0xFF) << 8) | (response[5] & 0xFF),
-                ((response[5] & 0xFF) << 8) | (response[4] & 0xFF)));
-        Log.d(TAG, headerHex.toString());
 
         // Read file content starting at offset 6
         int offset = 6;
@@ -220,7 +222,7 @@ public class ApolloEidCard extends SerbianEidCard {
         byte[] fileContent = out.toByteArray();
 
         // Log first 20 bytes to debug structure
-        if (fileContent.length > 0) {
+        if (BuildConfig.DEBUG && fileContent.length > 0) {
             StringBuilder hexDump = new StringBuilder("Photo file first bytes: ");
             for (int i = 0; i < Math.min(20, fileContent.length); i++) {
                 hexDump.append(String.format("%02X ", fileContent[i] & 0xFF));
@@ -253,8 +255,10 @@ public class ApolloEidCard extends SerbianEidCard {
             Log.d(TAG, "Photo is valid JPEG, length: " + photoData.length);
             return photoData;
         } else {
-            Log.w(TAG, "Photo data doesn't start with JPEG magic bytes, first bytes: " +
-                  String.format("%02X %02X", photoData[0] & 0xFF, photoData[1] & 0xFF));
+            Log.w(TAG, "Photo data doesn't start with JPEG magic bytes");
+            if (BuildConfig.DEBUG && photoData.length >= 2) {
+                Log.w(TAG, String.format("First bytes: %02X %02X", photoData[0] & 0xFF, photoData[1] & 0xFF));
+            }
             return null;
         }
     }

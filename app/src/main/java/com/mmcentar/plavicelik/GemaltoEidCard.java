@@ -80,7 +80,7 @@ public class GemaltoEidCard extends SerbianEidCard {
         Log.d(TAG, String.format("AID selection status: %02X %02X", sw1 & 0xFF, sw2 & 0xFF));
 
         // Log response data if available (may contain FCI - File Control Information)
-        if (responseLen[0] > 2) {
+        if (BuildConfig.DEBUG && responseLen[0] > 2) {
             StringBuilder hexDump = new StringBuilder("AID selection response data: ");
             for (int i = 0; i < responseLen[0] - 2 && i < 32; i++) {
                 hexDump.append(String.format("%02X ", response[i] & 0xFF));
@@ -101,7 +101,7 @@ public class GemaltoEidCard extends SerbianEidCard {
             };
 
             result = reader.transmit(getResponseCmd, getResponseCmd.length, response, responseLen);
-            if (result == SCError.READER_SUCCESSFUL && responseLen[0] > 2) {
+            if (BuildConfig.DEBUG && result == SCError.READER_SUCCESSFUL && responseLen[0] > 2) {
                 StringBuilder fciDump = new StringBuilder("Application FCI data: ");
                 for (int i = 0; i < responseLen[0] - 2 && i < 64; i++) {
                     fciDump.append(String.format("%02X ", response[i] & 0xFF));
@@ -350,7 +350,7 @@ public class GemaltoEidCard extends SerbianEidCard {
         byte[] photoData = out.toByteArray();
 
         // Log first 20 bytes to debug structure
-        if (photoData.length > 0) {
+        if (BuildConfig.DEBUG && photoData.length > 0) {
             StringBuilder hexDump = new StringBuilder("Photo data first bytes: ");
             for (int i = 0; i < Math.min(20, photoData.length); i++) {
                 hexDump.append(String.format("%02X ", photoData[i] & 0xFF));
@@ -384,7 +384,7 @@ public class GemaltoEidCard extends SerbianEidCard {
             return jpegData;
         } else {
             Log.w(TAG, "Photo data doesn't start with JPEG magic bytes after TLV header");
-            if (jpegData.length > 2) {
+            if (BuildConfig.DEBUG && jpegData.length > 2) {
                 Log.w(TAG, String.format("First bytes: %02X %02X", jpegData[0] & 0xFF, jpegData[1] & 0xFF));
             }
             return null;
